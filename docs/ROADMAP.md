@@ -14,7 +14,7 @@ Work not listed here is out of scope until the roadmap is updated through a PR.
 | v0.2 | `build` / `explain`: simple mode, locally | L |
 | v0.3 | CI-first: GitHub Action, PR prediction, blame | L |
 | v0.4 | Beyond the context: args, base images, platform, cache import | M |
-| v0.5 | Deep mode: BuildKit cache-key debug data | L |
+| v0.5 | Deep mode: BuildKit cache-key debug data, locally and in CI | L+ |
 | v0.6 | Everywhere: remote cache backends, bake/Compose, GitLab, what-if, cost trends | L |
 | v0.7 | Agents: MCP server, agent instructions, opt-in auto-fix PRs | M |
 | v1.0 | Stable: frozen contract, compatibility matrix, documentation site | M |
@@ -123,17 +123,23 @@ an expired/missing GHA cache is reported as CB401/CB400, never as an input chang
 
 ## v0.5 — Deep mode
 
-**Goal:** `confirmed` explanations from BuildKit's own cache-key data.
+**Goal:** `confirmed` explanations from BuildKit's own cache-key data, on
+developer machines, persistent builders and ephemeral CI runners.
 
 Scope:
 - **Manual experiment (first, before any code):** start `buildkitd` with
   `--save-cache-debug --debugaddr 127.0.0.1:6060`, run two builds with a known
   difference, and diff the records by hand via `/debug/cache/lookup` and
-  `/debug/cache/all`. Capture the findings and fixtures in an ADR; confirm the
-  minimum BuildKit version.
+  `/debug/cache/all`. Repeat across two fresh builder instances to validate moving
+  records between runs (`/debug/cache/store`, `POST /debug/cache/load`, or offline
+  diff). Capture the findings and fixtures in an ADR; confirm the minimum
+  BuildKit version.
 - `pkg/debugdb`: client, version adapters, cache-key tree diff to the leaf,
   mapping leaves back to cause codes; access through `docker exec` for the
   `docker-container` driver.
+- CI support: persist filtered debug records with the baseline (GHA artifact/cache
+  store), restore them on the next ephemeral runner, and enable
+  `--save-cache-debug` through the GitHub Action's builder setup (opt-in).
 - Fallback to simple mode with an explicit reason.
 - Canary workflow against BuildKit `master`; recorded fixtures per release.
 - Core packages documented as a stable-enough Go library (upstream-friendly).
@@ -143,7 +149,8 @@ CB100–CB101, CB200–CB201, CB300–CB301), deep mode yields the same or a mor
 specific cause than simple mode with `confidence: confirmed`; ≥ 90% correct
 attribution on those scenarios; the canary has run green for two consecutive
 weeks. Codes not provable from cache keys (CB010, CB011, CB4xx, blame) remain
-simple-mode findings.
+simple-mode findings. The same results hold in a GitHub Actions workflow on
+fresh runners, with the debug records restored from the previous run.
 
 ## v0.6 — Everywhere
 

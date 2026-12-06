@@ -17,5 +17,6 @@ the old one.
 | [0008](0008-cli-framework-cobra.md) | CLI framework: cobra | Accepted |
 | [0009](0009-repository-location.md) | Repository location and module path | Accepted |
 | [0010](0010-library-first-core.md) | Library-first core | Accepted |
+| [0011](0011-deep-mode-on-ephemeral-ci.md) | Deep mode on ephemeral CI runners | Accepted |
 
 Template for new records: [`template.md`](template.md).

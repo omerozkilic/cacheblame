@@ -309,7 +309,13 @@ any BuildKit release. Mitigations:
    `--save-cache-debug`; everything else works without any builder change.
 9. **Ephemeral runners.** `cache-debug.db` lives in the builder's local state and
    is not carried by imported remote cache, so a fresh CI runner has no previous
-   keys to diff. See ROADMAP v0.5 for scope.
+   keys to diff. cacheblame therefore persists the relevant debug records next to
+   the baseline fingerprint (exported via `/debug/cache/store` or
+   `/debug/cache/all`, filtered to the build's keys) and, on the next run, either
+   loads them into the new builder (`POST /debug/cache/load`) or diffs them
+   offline. The exported records are treated like fingerprints: size-capped,
+   values redacted, never posted to PRs. The exact mechanism is decided by the
+   v0.5 experiment.
 
 ## 8. Security and privacy model
 
