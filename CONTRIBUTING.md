@@ -1,0 +1,83 @@
+# Contributing to cacheblame
+
+Thank you for your interest in cacheblame! This document explains how to propose
+changes. By participating you agree to follow the [Code of Conduct](CODE_OF_CONDUCT.md).
+
+## Before you start
+
+- Read the [vision](docs/VISION.md), [architecture](docs/ARCHITECTURE.md) and
+  [roadmap](docs/ROADMAP.md). Work is planned milestone by milestone; changes
+  outside the current milestone should start as an issue or a roadmap PR.
+- For anything larger than a small fix, open an issue first so we can agree on
+  the approach.
+- Security problems are never reported in public issues — see [SECURITY.md](SECURITY.md).
+
+## Development setup
+
+Prerequisites:
+
+- Go 1.26 or newer
+- Docker with Buildx (needed from v0.2 for integration tests)
+- [golangci-lint](https://golangci-lint.run/) v2, built with Go 1.26 or newer
+- `make`
+
+```bash
+git clone https://github.com/omerozkilic/cacheblame
+cd cacheblame
+make test lint build
+./bin/cacheblame version
+```
+
+## Workflow
+
+1. Create a branch from `main`. One logical change per branch and pull request.
+2. **Write the test first.** Add a failing test that describes the behaviour, make
+   it pass, then refactor. Every production change needs a test that required it.
+3. Renderers and reports are covered by golden files in `testdata/`. Regenerate
+   them with `go test ./... -update` and review the diff before committing.
+4. Run `make test lint` locally.
+5. Open a pull request and fill in the template. CI must be green.
+
+## Commit messages and PR titles
+
+We use [Conventional Commits](https://www.conventionalcommits.org/). PR titles are
+checked automatically, and pull requests are squash-merged, so the PR title becomes
+the commit on `main`.
+
+| Type | Use for |
+|---|---|
+| `feat` | A user-visible feature |
+| `fix` | A bug fix |
+| `docs` | Documentation only |
+| `test` | Tests only |
+| `refactor` | Code change that neither fixes a bug nor adds a feature |
+| `perf` | Performance improvement |
+| `ci` | CI configuration |
+| `build` | Build system, release tooling, dependencies |
+| `chore` | Maintenance that does not fit elsewhere |
+| `revert` | Reverting a previous change |
+
+Breaking changes add `!` after the type (`feat!: …`) and a `BREAKING CHANGE:` footer.
+
+## Architecture decisions
+
+Decisions that are hard to reverse, or that affect the public JSON contract,
+dependencies, licensing or security, are recorded as an
+[Architecture Decision Record](docs/adr/) in the same pull request. Copy
+[`docs/adr/template.md`](docs/adr/template.md) and take the next number.
+
+## The report contract
+
+The JSON report, its schema and the `CBnnn` cause codes are a public API used by
+CI automation and AI agents (ADR-0007). Within a `schemaVersion`, fields and codes
+may be added but never removed, renamed or retyped.
+
+## AI-assisted contributions
+
+AI-assisted contributions are welcome. [`CLAUDE.md`](CLAUDE.md) contains the rules
+coding agents must follow in this repository. You remain responsible for every
+line you submit: review it, test it and be able to explain it.
+
+## Licensing of contributions
+
+Unless you explicitly state otherwise, any contribution intentionally submitted for inclusion in cacheblame shall be under the terms and conditions of the Apache License, Version 2.0, without any additional terms or conditions (Apache-2.0, Section 5). No CLA or DCO sign-off is required.
