@@ -127,6 +127,22 @@ The report always identifies its baseline (`baseline.commit`, `baseline.cacheSou
 If the baseline cannot be tied to the imported cache, causes are downgraded to
 `possible` and the report says why.
 
+### First run (no baseline)
+
+The first time cacheblame sees a build there is nothing to diff against. It must
+still be useful, never just "nothing to say":
+
+1. **Lint findings** for the Dockerfile and `.dockerignore` are included in the
+   report (`confidence: possible`), so cache-hostile patterns show up immediately.
+2. **Cache-import diagnostics (CB400–CB403)** do not need a baseline: a configured
+   cache source that failed to import, or an ephemeral runner with no cache source,
+   is reported on the very first run.
+3. **In CI**, `predict` and `explain` fetch the base branch's latest baseline from
+   the store, so a repository's first PR after installation already gets a
+   comparison as soon as one main-branch build has run.
+4. The current fingerprint is saved as the new baseline, and the report states
+   `baseline: none` with a one-line note that the next build will be compared.
+
 ### "Input changed" vs "cache never imported"
 
 These are different failures with different fixes and must never be conflated:

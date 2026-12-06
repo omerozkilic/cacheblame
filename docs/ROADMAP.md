@@ -72,6 +72,7 @@ Scope:
 - `cacheblame build` (wrapper) and `cacheblame explain` (post-hoc from history;
   args/target/platform from the history record, context from the working tree).
 - Baseline selection rules (ARCHITECTURE §3) and baseline identity in reports.
+- First-run behaviour: lint findings + baseline recorded, never an empty report.
 - Causes CB001–CB003, CB010, CB100, CB101; consequence propagation; time-loss estimate.
 - Redaction (`pkg/redact`) on by default for values.
 - Scenario catalog: one real-BuildKit scenario per supported code.
