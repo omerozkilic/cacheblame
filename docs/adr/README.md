@@ -1,0 +1,21 @@
+# Architecture Decision Records
+
+Significant decisions are recorded here using a lightweight
+[MADR](https://adr.github.io/madr/)-style template: context, decision, consequences.
+Records are immutable once accepted; a change of mind is a new ADR that supersedes
+the old one.
+
+| ADR | Title | Status |
+|---|---|---|
+| [0001](0001-record-architecture-decisions.md) | Record architecture decisions | Accepted |
+| [0002](0002-project-name.md) | Project name: cacheblame | Accepted |
+| [0003](0003-implementation-language-go.md) | Implementation language: Go | Accepted |
+| [0004](0004-license-apache-2.md) | License: Apache-2.0 | Accepted |
+| [0005](0005-no-cla-no-dco.md) | Contributions: no CLA, no DCO | Accepted |
+| [0006](0006-two-tier-detection.md) | Two-tier detection: simple mode and deep mode | Accepted |
+| [0007](0007-agent-facing-report-contract.md) | Agent-facing report contract | Accepted |
+| [0008](0008-cli-framework-cobra.md) | CLI framework: cobra | Accepted |
+| [0009](0009-repository-location.md) | Repository location and module path | Accepted |
+| [0010](0010-library-first-core.md) | Library-first core | Accepted |
+
+Template for new records: [`template.md`](template.md).
