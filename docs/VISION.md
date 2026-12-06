@@ -8,8 +8,8 @@ A Docker build that normally takes 2 minutes suddenly takes 15. BuildKit reports
 *which* step was not served from cache, but never *why*:
 
 ```
-#7 [4/12] COPY . /app
-#7 DONE 0.4s            ← not CACHED, and every step after it reruns
+#9 [build 7/12] COPY . /app
+#9 DONE 0.4s            ← not CACHED, and every step after it reruns
 ```
 
 The cause could be any of a dozen things: a file that should have been in
@@ -91,7 +91,8 @@ over time, and CI platform maintainers who want to recommend a diagnostic tool.
 
 - Confident but wrong explanations. A wrong cause is worse than "unknown" (CB900).
 - Leaking secrets, private paths or build-argument values into PR comments or logs.
-- Requiring teams to change their build command or builder to get any value.
+- Requiring teams to change their build command or builder to get value. (Deep mode
+  is an optional upgrade that needs a configured builder; everything else does not.)
 - Breaking agents with silent output changes.
 
 ## Success criteria
@@ -99,6 +100,6 @@ over time, and CI platform maintainers who want to recommend a diagnostic tool.
 | Horizon | Signal |
 |---|---|
 | v0.3 (CI-first) | The GitHub Action runs on cacheblame's own repository and on at least 3 external public repositories. |
-| v0.5 (deep mode) | The scenario catalog shows ≥ 90% correct cause attribution across all cause codes; 100% of misses produce either a cause or an explicit CB900. |
+| v0.5 (deep mode) | ≥ 90% correct cause attribution on catalog scenarios whose cause is visible in cache-key data; 100% of misses produce either a cause or an explicit CB900. |
 | v1.0 | JSON schema v1 frozen with a deprecation policy; compatibility matrix published; ≥ 500 GitHub stars or ≥ 50 public workflows using the Action; at least one external contributor merged. |
 | Ongoing | Median time from "my build got slow" to "I know why" under one minute. |

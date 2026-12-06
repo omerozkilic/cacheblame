@@ -58,7 +58,7 @@ under `cmd/` and `integrations/`. The core never imports a frontend (ADR-0010).
 
 | Package | Responsibility |
 |---|---|
-| `pkg/dockerfile` | Parse Dockerfiles with BuildKit's parser (`github.com/moby/buildkit/frontend/dockerfile/parser` and `instructions`); resolve stages, ARG scoping, `COPY --from`. |
+| `pkg/dockerfile` | Parse Dockerfiles with BuildKit's parser (`github.com/moby/buildkit/frontend/dockerfile/parser` and `instructions`); resolve stages, ARG scoping, `COPY --from`. A `# syntax=` directive selects a frontend image whose version may differ from the vendored parser; cacheblame records the directive and warns when it cannot guarantee identical parsing. |
 | `pkg/context` | Walk the build context honouring `.dockerignore` (`github.com/moby/patternmatcher`); hash files in parallel; cache hashes by (path, size, mtime, inode) to avoid rehashing unchanged files. |
 | `pkg/fingerprint` | Build and (de)serialise the versioned fingerprint (§4). |
 | `pkg/trace` | Turn build events into a `BuildTrace`: ordered steps with `cached`, duration, digest, errors, cache-import status. Two sources (§3). |
@@ -82,7 +82,7 @@ under `cmd/` and `integrations/`. The core never imports a frontend (ADR-0010).
 |---|---|
 | `cacheblame lint [path]` | Static analysis; no build, no history. |
 | `cacheblame build [docker buildx build args…]` | Wrap a build: fingerprint → build with `--progress=rawjson` (output re-rendered for humans) → explain. |
-| `cacheblame explain [--ref <build-ref>]` | Explain a build that already ran, from BuildKit build history. No change to the build command. |
+| `cacheblame explain [--ref <build-ref>]` | Explain a build that already ran. Build args, target and platform come from the BuildKit build-history record; the context fingerprint is computed from the checked-out working tree. No change to the build command; this is the recommended CI integration (a step after `docker/build-push-action`). |
 | `cacheblame predict --base <fingerprint>` | Fingerprint the working tree without building and predict misses against a stored baseline. Used on PRs. |
 | `cacheblame whatif --ignore <pattern>…` | Replay stored history with a hypothetical `.dockerignore` change. |
 | `cacheblame history` / `cacheblame report` | Hit rate and cost trends over stored history. |
@@ -101,10 +101,31 @@ Two event sources produce the same `BuildTrace` model:
 | BuildKit build history (`buildx history`, control API) | `cacheblame explain` | Zero changes to the build command; post-hoc | Requires history support in the builder; retention is limited |
 
 Mapping a BuildKit vertex to a Dockerfile instruction must not rely on parsing the
-vertex name (`[stage 4/12] COPY …`) alone. The preferred mapping uses the source
-locations BuildKit attaches to LLB operations; the name is a fallback. **Which
+vertex name (`[stage 4/12] COPY …`) alone. The `rawjson` stream carries vertex
+names, digests and cached status but **no source locations**. Source locations
+come from the LLB definition (available in build history/provenance) or from
+converting the Dockerfile locally with BuildKit's `dockerfile2llb` and matching
+vertex digests. The wrapper therefore pairs the stream with a local conversion;
+`explain` uses the history record. The vertex name is a last-resort fallback. **Which
 source is more reliable for each builder/driver combination is a research task at
 the start of v0.2**, recorded as an ADR.
+
+### The baseline
+
+A miss is only meaningful relative to the cache the builder actually had. The
+**baseline** is the fingerprint of the build that most recently *wrote* the cache
+the current build *imports*, keyed by (cache source + scope/ref, target, platform).
+
+1. If the current build imports a cache source (`--cache-from`), the baseline is
+   the fingerprint stored alongside that source's last export.
+2. Otherwise (local builder with persistent state), the baseline is the previous
+   build of the same (context path, Dockerfile, target, platform) on that machine.
+3. For `predict` on pull requests, the baseline is the last successful build of the
+   base branch, because that is what the PR's first CI build will import.
+
+The report always identifies its baseline (`baseline.commit`, `baseline.cacheSource`).
+If the baseline cannot be tied to the imported cache, causes are downgraded to
+`possible` and the report says why.
 
 ### "Input changed" vs "cache never imported"
 
@@ -150,7 +171,7 @@ independently of the report schema.
           "normalized": "COPY . /app",
           "inputs": {
             "contextRoot": "sha256:…",           // Merkle root of the files this step reads
-            "files": { "src/main.go": { "sha256": "…", "mode": "0644", "size": 1234 } },
+            "files": { "src/main.go": { "sha256": "…", "mode": "0644", "uid": 0, "gid": 0, "size": 1234 } },
             "env": { "CGO_ENABLED": { "digest": "sha256:…" } }
           }
         }
@@ -166,7 +187,7 @@ Design notes:
 - File entries are stored only for paths a `COPY`/`ADD` step actually reads, keyed
   by a Merkle tree so large contexts diff quickly and store compactly.
 - Modification time is ignored, matching BuildKit's checksum behaviour; mode bits
-  are recorded. Exact parity with BuildKit's content hashing is validated by the
+  and uid/gid are recorded (`--chown`/`--chmod` effects are applied before hashing). Exact parity with BuildKit's content hashing is validated by the
   scenario catalog, not assumed.
 - Values (build args, env) are stored as digests, never in plain text (§8).
 - Fingerprints are small enough (target: < 1 MB for 50k-file contexts) to store as
@@ -185,7 +206,7 @@ documentation page with explanation, evidence format and fix. Codes are
 | CB2xx | Arguments & env | CB200 build-arg value changed · CB201 env value changed |
 | CB3xx | Base & platform | CB300 base image digest changed under the same tag · CB301 target platform changed |
 | CB4xx | Cache import & builder | CB400 no cache source on an ephemeral runner · CB401 cache import failed or expired · CB402 cache scope collision · CB403 builder/driver/BuildKit version changed |
-| CB5xx | Lint (static) | CB500 whole-context `COPY` before dependency install · CB501 missing `.dockerignore` · CB502 unpinned base image · CB503 volatile `ARG` used early · CB504 context includes VCS directory |
+| CB5xx | Lint (static) | CB500 whole-context `COPY` before dependency install · CB501 missing `.dockerignore` · CB502 unpinned base image · CB503 volatile `ARG` used early. Lint also reports CB010 in its static form. |
 | CB9xx | Unknown | CB900 cause not determined — enable deep mode for more detail |
 
 ## 6. Report contract (agent-facing)
@@ -216,8 +237,16 @@ published at a stable URL and versioned with `schemaVersion`.
 
 Contract rules:
 
-- **Exit codes**: `0` no miss or within policy · `1` tool error · `2` miss violating
-  `--fail-on` policy · `3` miss detected, cause unknown (CB900) under policy.
+- **Step numbering**: `step` is the 1-based index of the instruction among all
+  instructions of the stages that contribute to the built target, in Dockerfile
+  order; `of` is their total. `stage` and `stageStep` (index within the stage)
+  are also given. BuildKit's `#N` vertex numbers are never exposed as steps.
+
+- **Exit codes**: `0` no miss, or misses within policy · `1` cacheblame error ·
+  `2` miss violating `--fail-on` policy · `3` miss with unknown cause (CB900) when
+  `--fail-on unknown` is set · `4` the wrapped build itself failed (a report is
+  still written, `status: "build-failed"`). Precedence when several apply:
+  1 > 4 > 2 > 3.
 - **Compatibility**: within a `schemaVersion`, fields are only added, never removed
   or retyped. Removal requires a new `schemaVersion` and one minor release of overlap.
 - **Fix kinds** are an enumerated set (`dockerignore-append`, `pin-base-image`,
@@ -242,7 +271,8 @@ any BuildKit release. Mitigations:
    other package sees the wire format.
 2. **Version adapters.** The BuildKit version is detected first; each supported
    range has an adapter. Unknown versions are refused for deep mode with a clear
-   message, never parsed optimistically.
+   message, never parsed optimistically — unless `--deep-experimental` is passed,
+   which the canary job uses against BuildKit `master`.
 3. **Graceful degradation.** If deep mode is unavailable or fails, cacheblame
    falls back to simple mode and says so in the report (`mode: "simple"`,
    `deepModeUnavailable: "<reason>"`).
@@ -256,15 +286,22 @@ any BuildKit release. Mitigations:
    history) to BuildKit maintainers. If accepted, the adapter switches to it.
 7. **Getting at the endpoint.** With the `docker-container` driver, the debug
    address is inside the builder container; cacheblame reaches it via
-   `docker exec`/port-forward rather than asking users to publish the port.
+   `docker exec` rather than asking users to publish the port. For `remote` and
+   `kubernetes` drivers the user supplies the endpoint (`--debug-url`, e.g. through
+   `kubectl port-forward`).
+8. **Deep mode is optional.** It requires a builder configured with
+   `--save-cache-debug`; everything else works without any builder change.
+9. **Ephemeral runners.** `cache-debug.db` lives in the builder's local state and
+   is not carried by imported remote cache, so a fresh CI runner has no previous
+   keys to diff. See ROADMAP v0.5 for scope.
 
 ## 8. Security and privacy model
 
 | Concern | Measure |
 |---|---|
 | Build secrets (`--secret`, `RUN --mount=type=secret`) | Not part of cache keys; cacheblame never reads secret mounts. |
-| Build-arg and env values | Stored only as digests; never printed. Reports name the argument and say "value changed". |
-| Low-entropy values and digest guessing | Optional keyed hashing (HMAC-SHA256) when a key is provided via environment variable in CI. |
+| Build-arg and env values | Stored only as digests; never printed. Reports name the argument and say "value changed". BuildKit build history records arg values in plain text; `explain` digests them immediately in memory. |
+| Low-entropy values and digest guessing | Keyed hashing (HMAC-SHA256) when a key is provided via environment variable in CI. When no key is available (e.g. fork PRs, which receive no secrets), privacy wins: arg digests are not written to artifacts readable by the PR, and `predict` reports arg changes as "not evaluated" rather than storing guessable digests. |
 | Values that look like credentials | Detected by pattern (tokens, keys, URLs with userinfo) and always redacted, even locally. |
 | File paths in public PR comments | `--redact auto` masks paths outside the repository and home-directory prefixes; on public repositories PR comments show repository-relative paths only. |
 | Debug port | Must be bound to `127.0.0.1`/a Unix socket. The same listener exposes `pprof`, traces and a GC trigger; cacheblame warns loudly if it detects a non-loopback `--debugaddr`. |
@@ -289,5 +326,5 @@ any BuildKit release. Mitigations:
 - BuildKit: simple mode on releases supported by current Docker Engine; deep mode
   on releases that include `--save-cache-debug` (exact minimum confirmed in the
   v0.5 spike).
-- Docker drivers: `docker` (default) for simple mode; `docker-container`,
-  `remote`, `kubernetes` for deep mode.
+- Docker drivers: all drivers for simple mode; deep mode on `docker-container`
+  (automatic access) and `remote`/`kubernetes` (user-supplied `--debug-url`).
