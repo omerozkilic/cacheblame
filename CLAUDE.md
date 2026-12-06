@@ -32,4 +32,11 @@ cacheblame explains why a Docker build cache missed. Read before working:
 
 ## Commands
 
-Filled in as tooling lands in v0.0 (build, test, lint, release snapshot).
+| Command | What it does |
+|---|---|
+| `make test` | `go test -race ./...` |
+| `make lint` | `golangci-lint run ./...` (golangci-lint v2, built with Go ≥ 1.26) |
+| `make build` | Static binary at `bin/cacheblame` |
+| `make snapshot` | Local GoReleaser dry run into `dist/` (nothing is published) |
+
+Golden files: `go test ./internal/cli/ -update` rewrites them; review the diff.
