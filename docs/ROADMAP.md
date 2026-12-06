@@ -48,7 +48,7 @@ the output contract agents will rely on.
 
 Scope:
 - Dockerfile model on BuildKit's parser; `.dockerignore` via `moby/patternmatcher`.
-- `cacheblame lint` with rules CB500–CB504 and CB010 (static form).
+- `cacheblame lint` with rules CB500–CB503 and CB010 (static form).
 - Report model + JSON Schema `schemaVersion: 1` (draft); cause-code registry and
   one documentation page per code (`docs/codes/`).
 - Renderers: text, JSON, SARIF (GitHub code scanning shows findings on Dockerfile lines).
@@ -69,7 +69,9 @@ Scope:
   first-miss detection and vertex→instruction mapping, per driver; record an ADR.
 - `pkg/context`: parallel hashing, Merkle tree, hash cache.
 - Fingerprint format v1 and local store (`$XDG_STATE_HOME/cacheblame`).
-- `cacheblame build` (wrapper) and `cacheblame explain` (post-hoc from history).
+- `cacheblame build` (wrapper) and `cacheblame explain` (post-hoc from history;
+  args/target/platform from the history record, context from the working tree).
+- Baseline selection rules (ARCHITECTURE §3) and baseline identity in reports.
 - Causes CB001–CB003, CB010, CB100, CB101; consequence propagation; time-loss estimate.
 - Redaction (`pkg/redact`) on by default for values.
 - Scenario catalog: one real-BuildKit scenario per supported code.
@@ -84,8 +86,11 @@ build command when history is available; fingerprinting a 50k-file context takes
 **Goal:** the first place cacheblame meets most users is a pull request.
 
 Scope:
-- GitHub Action (composite, pinned by SHA): runs `build`/`explain`, writes the job
+- GitHub Action (composite, pinned by SHA), used as a step after
+  `docker/build-push-action` (`explain`) or as a wrapper (`build`): writes the job
   summary, uploads the JSON report and fingerprint.
+- Baseline stored next to the cache it describes, keyed by cache source/scope,
+  target and platform.
 - Baseline storage: GitHub Actions artifact and cache backends; baseline = last
   successful build on the base branch.
 - `cacheblame predict`: on pull requests, predict misses without building and post
@@ -132,9 +137,12 @@ Scope:
 - Canary workflow against BuildKit `master`; recorded fixtures per release.
 - Core packages documented as a stable-enough Go library (upstream-friendly).
 
-**DoD:** for every scenario, deep mode yields the same or a more specific cause
-than simple mode with `confidence: confirmed`; ≥ 90% correct attribution across
-the catalog; the canary has run green for two consecutive weeks.
+**DoD:** for every scenario whose cause is visible in cache-key data (CB001–CB003,
+CB100–CB101, CB200–CB201, CB300–CB301), deep mode yields the same or a more
+specific cause than simple mode with `confidence: confirmed`; ≥ 90% correct
+attribution on those scenarios; the canary has run green for two consecutive
+weeks. Codes not provable from cache keys (CB010, CB011, CB4xx, blame) remain
+simple-mode findings.
 
 ## v0.6 — Everywhere
 
