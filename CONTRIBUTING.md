@@ -38,6 +38,19 @@ make test lint build
 4. Run `make test lint` locally.
 5. Open a pull request and fill in the template. CI must be green.
 
+## Merging
+
+`main` is protected by a repository ruleset:
+
+- Changes land only through pull requests; direct pushes, force pushes and branch
+  deletion are blocked for everyone, including maintainers.
+- Required checks: `ci-ok` (tests, lint, builds, vulnerability and licence checks,
+  release-config check), `Analyze (go)` (CodeQL) and `pr-title`.
+- The branch must be up to date with `main`, review conversations must be resolved,
+  and history stays linear: pull requests are **squash-merged** only.
+- Release tags (`v*`) can only be created by maintainers and can never be moved or
+  deleted.
+
 ## Commit messages and PR titles
 
 We use [Conventional Commits](https://www.conventionalcommits.org/). PR titles are

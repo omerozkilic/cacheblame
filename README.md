@@ -8,7 +8,7 @@
 [![Go Reference](https://pkg.go.dev/badge/github.com/omerozkilic/cacheblame.svg)](https://pkg.go.dev/github.com/omerozkilic/cacheblame)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 
-**Status: pre-alpha — nothing useful yet.** See the [roadmap](docs/ROADMAP.md).
+**Status: pre-alpha — v0.0.x contains the project foundations only.** See the [roadmap](docs/ROADMAP.md).
 
 ## Why
 
@@ -33,6 +33,45 @@ $ cacheblame build -t myapp .
 
 Every finding is also available as versioned JSON with stable cause codes, so
 AI coding agents and CI automation can act on it.
+
+## Install
+
+> v0.0.x only provides `cacheblame version`; analysis arrives in later releases.
+
+Pre-built binaries for Linux, macOS and Windows (amd64, arm64) are on the
+[releases page](https://github.com/omerozkilic/cacheblame/releases).
+
+```bash
+go install github.com/omerozkilic/cacheblame/cmd/cacheblame@latest
+```
+
+```bash
+docker run --rm ghcr.io/omerozkilic/cacheblame:latest version
+```
+
+### Verify a download
+
+Every release publishes `checksums.txt`, signed keylessly with
+[cosign](https://github.com/sigstore/cosign) by the release workflow, and an SBOM
+for each archive.
+
+```bash
+VERSION=v0.0.1
+cosign verify-blob \
+  --bundle checksums.txt.sigstore.json \
+  --certificate-identity "https://github.com/omerozkilic/cacheblame/.github/workflows/release.yml@refs/tags/${VERSION}" \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+  checksums.txt
+sha256sum --ignore-missing -c checksums.txt
+```
+
+Container images are signed as well:
+
+```bash
+cosign verify ghcr.io/omerozkilic/cacheblame:v0.0.1 \
+  --certificate-identity "https://github.com/omerozkilic/cacheblame/.github/workflows/release.yml@refs/tags/v0.0.1" \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com
+```
 
 ## Learn more
 
