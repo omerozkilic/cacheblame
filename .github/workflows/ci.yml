@@ -117,10 +117,30 @@ jobs:
           version: v2.20.5
           args: check
 
+  # Runs the documented `make snapshot` on a runner without cosign/syft to prove it
+  # never signs (which would write to the public Rekor log) or publishes.
+  snapshot:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: "1.27.x"
+      - uses: goreleaser/goreleaser-action@a4f02ab5355a589de60d917a659ce617ed19b3de # v7.3.0
+        with:
+          distribution: goreleaser
+          version: v2.20.5
+          install-only: true
+      - run: make snapshot
+      - run: ./dist/cacheblame_linux_amd64_v1/cacheblame version
+
   # Single stable check for branch protection: matrix job names are generated.
   ci-ok:
     if: always()
-    needs: [test, test-arm64, lint, build, vulncheck, licenses, goreleaser-check]
+    needs: [test, test-arm64, lint, build, vulncheck, licenses, goreleaser-check, snapshot]
     runs-on: ubuntu-latest
     steps:
       - name: All required jobs succeeded (skipped is allowed)

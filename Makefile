@@ -10,4 +10,4 @@ build:
 	CGO_ENABLED=0 go build -o bin/cacheblame ./cmd/cacheblame
 
 snapshot:
-	goreleaser release --snapshot --clean
+	goreleaser release --snapshot --clean --skip=sign,sbom,docker
