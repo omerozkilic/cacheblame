@@ -1,0 +1,51 @@
+- name: kind/bug
+  color: d73a4a
+  description: Something is not working
+- name: kind/feature
+  color: a2eeef
+  description: New feature or request
+- name: kind/docs
+  color: 0075ca
+  description: Documentation
+- name: kind/chore
+  color: cfd3d7
+  description: Maintenance
+- name: area/cli
+  color: c5def5
+  description: Command-line interface
+- name: area/ci
+  color: c5def5
+  description: Continuous integration of this repository
+- name: area/release
+  color: c5def5
+  description: Release pipeline and distribution
+- name: area/lint
+  color: c5def5
+  description: Static analysis (cacheblame lint)
+- name: area/fingerprint
+  color: c5def5
+  description: Fingerprinting and simple mode
+- name: area/deep-mode
+  color: c5def5
+  description: BuildKit cache-key debug integration
+- name: area/action
+  color: c5def5
+  description: GitHub Action
+- name: area/mcp
+  color: c5def5
+  description: MCP server
+- name: good first issue
+  color: 7057ff
+  description: Good for newcomers
+- name: help wanted
+  color: 008672
+  description: Extra attention is needed
+- name: needs-triage
+  color: fbca04
+  description: Not yet reviewed by a maintainer
+- name: question
+  color: d876e3
+  description: Further information is requested
+- name: dependencies
+  color: 0366d6
+  description: Dependency updates
