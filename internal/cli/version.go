@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"strings"
 
 	"github.com/spf13/cobra"
 
@@ -27,8 +28,15 @@ func newVersionCmd(info buildinfo.Info) *cobra.Command {
 func writeVersion(w io.Writer, info buildinfo.Info, format string) error {
 	switch format {
 	case "text":
-		_, err := fmt.Fprintf(w, "cacheblame %s (commit %s, built %s, %s, %s)\n",
-			info.Version, info.Commit, info.Date, info.GoVersion, info.Platform)
+		parts := make([]string, 0, 4)
+		if info.Commit != "" {
+			parts = append(parts, "commit "+info.Commit)
+		}
+		if info.Date != "" {
+			parts = append(parts, "built "+info.Date)
+		}
+		parts = append(parts, info.GoVersion, info.Platform)
+		_, err := fmt.Fprintf(w, "cacheblame %s (%s)\n", info.Version, strings.Join(parts, ", "))
 		return err
 	case "json":
 		enc := json.NewEncoder(w)

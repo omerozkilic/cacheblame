@@ -56,6 +56,17 @@ func TestVersionText(t *testing.T) {
 	assertGolden(t, "version.golden", out)
 }
 
+func TestVersionTextOmitsUnknownFields(t *testing.T) {
+	var out, errOut bytes.Buffer
+	info := buildinfo.Info{Version: "v0.0.1", GoVersion: "go1.27.4", Platform: "linux/amd64"}
+	cmd := NewRootCmd(info, &out, &errOut)
+	cmd.SetArgs([]string{"version"})
+	if err := cmd.Execute(); err != nil {
+		t.Fatal(err)
+	}
+	assertGolden(t, "version_minimal.golden", out.String())
+}
+
 func TestVersionJSON(t *testing.T) {
 	out, _, err := run(t, "version", "--format", "json")
 	if err != nil {
