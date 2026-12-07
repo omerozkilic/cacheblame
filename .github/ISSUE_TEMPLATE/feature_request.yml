@@ -1,0 +1,32 @@
+name: Feature request
+description: Suggest an idea or improvement
+labels: ["kind/feature", "needs-triage"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem are you trying to solve?
+      description: Describe the situation, not the solution. Example builds or reports help.
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: Proposed solution
+    validations:
+      required: true
+  - type: dropdown
+    id: audience
+    attributes:
+      label: Who benefits?
+      options:
+        - Engineers reading cacheblame output
+        - AI agents and automation consuming the JSON/MCP output
+        - Both
+    validations:
+      required: true
+  - type: input
+    id: milestone
+    attributes:
+      label: Which roadmap milestone does it fit?
+      description: See docs/ROADMAP.md, e.g. "v0.3 — CI-first", or "not on the roadmap".
