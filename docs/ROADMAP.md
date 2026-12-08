@@ -67,7 +67,7 @@ all renderers.
 Scope:
 - **Research spike (first):** `--progress=rawjson` vs BuildKit build history for
   first-miss detection and vertex→instruction mapping, per driver; record an ADR.
-- `pkg/context`: parallel hashing, Merkle tree, hash cache.
+- `pkg/buildcontext`: parallel hashing, Merkle tree, hash cache.
 - Fingerprint format v1 and local store (`$XDG_STATE_HOME/cacheblame`).
 - `cacheblame build` (wrapper) and `cacheblame explain` (post-hoc from history;
   args/target/platform from the history record, context from the working tree).
@@ -98,7 +98,7 @@ Scope:
   a single, updatable PR comment (fork-safe `workflow_run` design, see
   ARCHITECTURE §8).
 - `pkg/blame`: attribute changed inputs to commits and pull requests.
-- Policy gate: `--fail-on "miss-before-step:3"`, `--fail-on cause:CB010`, …
+- Policy gate: `--fail-on "miss-before-step:3"`, `--fail-on code:CB010`, …
 - Money estimate from a configurable per-minute runner price.
 - Markdown renderer.
 

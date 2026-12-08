@@ -59,14 +59,16 @@ under `cmd/` and `integrations/`. The core never imports a frontend (ADR-0010).
 | Package | Responsibility |
 |---|---|
 | `pkg/dockerfile` | Parse Dockerfiles with BuildKit's parser (`github.com/moby/buildkit/frontend/dockerfile/parser` and `instructions`); resolve stages, ARG scoping, `COPY --from`. A `# syntax=` directive selects a frontend image whose version may differ from the vendored parser; cacheblame records the directive and warns when it cannot guarantee identical parsing. |
-| `pkg/context` | Walk the build context honouring `.dockerignore` (`github.com/moby/patternmatcher`); hash files in parallel; cache hashes by (path, size, mtime, inode) to avoid rehashing unchanged files. |
+| `pkg/buildcontext` | Locate and load the ignore file exactly as BuildKit does, walk the build context honouring it (`github.com/moby/patternmatcher`); hash files in parallel; cache hashes by (path, size, mtime, inode) to avoid rehashing unchanged files. |
 | `pkg/fingerprint` | Build and (de)serialise the versioned fingerprint (§4). |
 | `pkg/trace` | Turn build events into a `BuildTrace`: ordered steps with `cached`, duration, digest, errors, cache-import status. Two sources (§3). |
 | `pkg/analyze` | Find the first miss; diff fingerprints; classify causes (§5); detect cache-import failures; propagate consequences; estimate loss. |
 | `pkg/history` | Keep the last *N* fingerprints/traces per build target; detect nondeterministic inputs (changed in most of the last *N* builds); trends. |
 | `pkg/blame` | Map changed paths to commits and pull requests (`git log`, forge APIs). |
 | `pkg/debugdb` | Deep mode: client for BuildKit's debug endpoints, version adapters, cache-key tree diff (§7). |
-| `pkg/lint` | Static rules over the parsed Dockerfile and `.dockerignore`. |
+| `pkg/lint` | Static rules over the parsed Dockerfile and `.dockerignore`; results are report `findings`. |
+| `pkg/codes` | Registry of cause codes: title, family, default severity, SARIF metadata, documentation URL. |
+| `pkg/policy` | `--fail-on` grammar and exit-code computation, shared by every command and the GitHub Action. |
 | `pkg/report` | The public report model and JSON schema (§6). |
 | `pkg/render` | Text (colour, TTY-aware), JSON, SARIF 2.1.0, Markdown, GitHub job summary. |
 | `pkg/store` | Fingerprint storage backends: local directory, GitHub Actions artifact/cache, OCI registry artifact. |
@@ -228,7 +230,11 @@ documentation page with explanation, evidence format and fix. Codes are
 ## 6. Report contract (agent-facing)
 
 The JSON report is a public API (ADR-0007). It is described by a JSON Schema
-published at a stable URL and versioned with `schemaVersion`.
+published at a stable URL
+(`https://omerozkilic.github.io/cacheblame/schema/report-v1.json`) and
+versioned with `schemaVersion`. The full v1 shape, including the `lint` report,
+is defined in [ADR-0013](adr/0013-report-schema-v1.md) and the
+[v0.1 design](plans/v0.1-design.md#2-report-model-and-schemaversion-1).
 
 ```json
 {
@@ -258,6 +264,10 @@ Contract rules:
   order; `of` is their total. `stage` and `stageStep` (index within the stage)
   are also given. BuildKit's `#N` vertex numbers are never exposed as steps.
 
+- **Findings vs causes**: `causes[]` explains an observed miss; static lint
+  results live in a separate `findings[]` array, each with a `severity`
+  (`error`, `warning`, `note`). `lint` reports carry only `findings`; `explain`
+  reports carry both (first-run lint results go to `findings`).
 - **Exit codes**: `0` no miss, or misses within policy · `1` cacheblame error ·
   `2` miss violating `--fail-on` policy · `3` miss with unknown cause (CB900) when
   `--fail-on unknown` is set · `4` the wrapped build itself failed (a report is
@@ -267,7 +277,8 @@ Contract rules:
   or retyped. Removal requires a new `schemaVersion` and one minor release of overlap.
 - **Fix kinds** are an enumerated set (`dockerignore-append`, `pin-base-image`,
   `reorder-copy`, `move-arg-later`, `configure-cache-import`, …) so agents can apply
-  them mechanically. Fixes that are not mechanically safe are marked `manual`.
+  them mechanically. Fixes also carry `safe` and, unless the kind is `manual`,
+  whole-line `edits`; fixes without a mechanical edit are marked `manual`.
 - **Confidence**: `confirmed` (deep mode proof), `likely` (fingerprint diff),
   `possible` (heuristic or lint).
 
@@ -337,7 +348,7 @@ any BuildKit release. Mitigations:
 |---|---|
 | Unit | Pure functions in `pkg/*`; table-driven; written test-first. |
 | Golden files | Renderers and reports compared against checked-in expected output (`-update` flag to regenerate). |
-| Scenario catalog | `testdata/scenarios/<CBxxx>-<name>/`: a minimal project, a mutation script, and the expected report. Each scenario builds twice against a real BuildKit (testcontainers / `docker buildx`), and asserts the cause. Doubles as documentation and as the accuracy benchmark. |
+| Scenario catalog | `testdata/scenarios/<CBxxx>-<name>/`: a minimal project, a mutation script, and the expected report. Each scenario builds twice against a real BuildKit (testcontainers / `docker buildx`), and asserts the cause. Doubles as documentation and as the accuracy benchmark. Static lint scenarios live in `testdata/scenarios/lint/` and need no build. |
 | Deep-mode contract | Recorded debug-endpoint fixtures per BuildKit version + canary job against BuildKit `master`. |
 | Fuzz | Dockerfile and `.dockerignore` parsing paths, fingerprint decoding. |
 
