@@ -1,0 +1,189 @@
+{
+  "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+  "version": "2.1.0",
+  "runs": [
+    {
+      "tool": {
+        "driver": {
+          "name": "cacheblame",
+          "semanticVersion": "1.2.3",
+          "informationUri": "https://github.com/omerozkilic/cacheblame",
+          "rules": [
+            {
+              "id": "CB010",
+              "name": "LikelyIgnorablePathInContext",
+              "shortDescription": {
+                "text": "A path that images rarely need, such as a VCS, dependency, cache or editor directory, is copied from the build context."
+              },
+              "fullDescription": {
+                "text": "The build context contains a path that images rarely need, such as .git, node_modules, coverage reports, tool caches or editor and agent directories, the ignore file does not exclude it, and a broad COPY or ADD (for example COPY . .) includes it. These paths change often and independently of the application, so every change to them invalidates the cache of that COPY and of every later step in the stage. VCS and dependency directories are reported as warnings, other candidates as notes."
+              },
+              "help": {
+                "text": "The build context contains a path that images rarely need, such as .git, node_modules, coverage reports, tool caches or editor and agent directories, the ignore file does not exclude it, and a broad COPY or ADD (for example COPY . .) includes it. These paths change often and independently of the application, so every change to them invalidates the cache of that COPY and of every later step in the stage. VCS and dependency directories are reported as warnings, other candidates as notes. Add the path to the ignore file that applies to the Dockerfile. The dockerignore-append fix appends the exact path, relative to the context, and is safe to apply. If the image really needs the path, copy it explicitly instead of relying on a broad COPY.",
+                "markdown": "The build context contains a path that images rarely need, such as .git, node\\_modules, coverage reports, tool caches or editor and agent directories, the ignore file does not exclude it, and a broad COPY or ADD (for example COPY . .) includes it. These paths change often and independently of the application, so every change to them invalidates the cache of that COPY and of every later step in the stage. VCS and dependency directories are reported as warnings, other candidates as notes. Add the path to the ignore file that applies to the Dockerfile. The dockerignore-append fix appends the exact path, relative to the context, and is safe to apply. If the image really needs the path, copy it explicitly instead of relying on a broad COPY.\n\n[Documentation](https://github.com/omerozkilic/cacheblame/blob/main/docs/codes/CB010.md)"
+              },
+              "helpUri": "https://github.com/omerozkilic/cacheblame/blob/main/docs/codes/CB010.md",
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "tags": [
+                  "cache",
+                  "dockerfile",
+                  "cacheblame/lint"
+                ],
+                "precision": "medium",
+                "problem.severity": "warning"
+              }
+            },
+            {
+              "id": "CB500",
+              "name": "WholeContextCopyBeforeDependencyInstall",
+              "shortDescription": {
+                "text": "A COPY or ADD of the whole build context comes before a dependency install command in the same stage."
+              },
+              "fullDescription": {
+                "text": "Within one stage, a COPY or ADD of the whole build context (or of the directory that holds the dependency manifests) precedes a RUN that installs dependencies, such as npm ci, pip install -r, go mod download or bundle install, and the ecosystem's manifests were not copied on their own first. Any change to any source file then invalidates the install step, so dependencies are downloaded and installed again on every change."
+              },
+              "help": {
+                "text": "Within one stage, a COPY or ADD of the whole build context (or of the directory that holds the dependency manifests) precedes a RUN that installs dependencies, such as npm ci, pip install -r, go mod download or bundle install, and the ecosystem's manifests were not copied on their own first. Any change to any source file then invalidates the install step, so dependencies are downloaded and installed again on every change. Copy only the dependency manifests (for example package.json and package-lock.json), run the install, and copy the rest of the context afterwards. The reorder-copy fix does this but is not marked safe: install scripts may need source files, and workspaces or monorepos may need more manifests. When the RUN mixes the install with commands that need the sources, the fix is manual.",
+                "markdown": "Within one stage, a COPY or ADD of the whole build context (or of the directory that holds the dependency manifests) precedes a RUN that installs dependencies, such as npm ci, pip install -r, go mod download or bundle install, and the ecosystem's manifests were not copied on their own first. Any change to any source file then invalidates the install step, so dependencies are downloaded and installed again on every change. Copy only the dependency manifests (for example package.json and package-lock.json), run the install, and copy the rest of the context afterwards. The reorder-copy fix does this but is not marked safe: install scripts may need source files, and workspaces or monorepos may need more manifests. When the RUN mixes the install with commands that need the sources, the fix is manual.\n\n[Documentation](https://github.com/omerozkilic/cacheblame/blob/main/docs/codes/CB500.md)"
+              },
+              "helpUri": "https://github.com/omerozkilic/cacheblame/blob/main/docs/codes/CB500.md",
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "tags": [
+                  "cache",
+                  "dockerfile",
+                  "cacheblame/lint"
+                ],
+                "precision": "medium",
+                "problem.severity": "warning"
+              }
+            },
+            {
+              "id": "CB501",
+              "name": "MissingDockerignore",
+              "shortDescription": {
+                "text": "The Dockerfile copies the whole build context but no .dockerignore file applies to it."
+              },
+              "fullDescription": {
+                "text": "No ignore file exists where BuildKit looks for one (<Dockerfile>.dockerignore next to the Dockerfile, then .dockerignore at the context root), and at least one COPY or ADD copies the whole build context. Everything in the context, including VCS metadata, dependency directories and local caches, is then sent to the builder and checksummed, and any change to it invalidates the cache of that COPY and all later steps. The finding is a warning when likely-ignorable paths were found in the context and a note otherwise."
+              },
+              "help": {
+                "text": "No ignore file exists where BuildKit looks for one (<Dockerfile>.dockerignore next to the Dockerfile, then .dockerignore at the context root), and at least one COPY or ADD copies the whole build context. Everything in the context, including VCS metadata, dependency directories and local caches, is then sent to the builder and checksummed, and any change to it invalidates the cache of that COPY and all later steps. The finding is a warning when likely-ignorable paths were found in the context and a note otherwise. Create a .dockerignore at the context root that excludes paths the image does not need. The dockerignore-append fix creates the file with the likely-ignorable paths found in the context (or .git when the context could not be listed) and is safe to apply; review it and add project-specific paths.",
+                "markdown": "No ignore file exists where BuildKit looks for one (\\<Dockerfile\\>.dockerignore next to the Dockerfile, then .dockerignore at the context root), and at least one COPY or ADD copies the whole build context. Everything in the context, including VCS metadata, dependency directories and local caches, is then sent to the builder and checksummed, and any change to it invalidates the cache of that COPY and all later steps. The finding is a warning when likely-ignorable paths were found in the context and a note otherwise. Create a .dockerignore at the context root that excludes paths the image does not need. The dockerignore-append fix creates the file with the likely-ignorable paths found in the context (or .git when the context could not be listed) and is safe to apply; review it and add project-specific paths.\n\n[Documentation](https://github.com/omerozkilic/cacheblame/blob/main/docs/codes/CB501.md)"
+              },
+              "helpUri": "https://github.com/omerozkilic/cacheblame/blob/main/docs/codes/CB501.md",
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "tags": [
+                  "cache",
+                  "dockerfile",
+                  "cacheblame/lint"
+                ],
+                "precision": "medium",
+                "problem.severity": "warning"
+              }
+            },
+            {
+              "id": "CB502",
+              "name": "UnpinnedBaseImage",
+              "shortDescription": {
+                "text": "A base image or COPY --from image is referenced without a digest."
+              },
+              "fullDescription": {
+                "text": "A FROM instruction, or a COPY --from that names a registry image, refers to the image without an @sha256: digest. The same tag can point to a new digest at any time, and every step in the stage misses the cache on a builder that resolves the new digest. A missing tag or latest is reported as a warning, any other tag without a digest as a note."
+              },
+              "help": {
+                "text": "A FROM instruction, or a COPY --from that names a registry image, refers to the image without an @sha256: digest. The same tag can point to a new digest at any time, and every step in the stage misses the cache on a builder that resolves the new digest. A missing tag or latest is reported as a warning, any other tag without a digest as a note. Pin the image to a digest in the form image:tag@sha256:<digest>. Look the digest up with docker buildx imagetools inspect <image:tag> --format '{{json .Manifest.Digest}}'. The pin-base-image fix carries no edits because lint works offline; update pinned digests deliberately, for example with a dependency update bot.",
+                "markdown": "A FROM instruction, or a COPY --from that names a registry image, refers to the image without an @sha256: digest. The same tag can point to a new digest at any time, and every step in the stage misses the cache on a builder that resolves the new digest. A missing tag or latest is reported as a warning, any other tag without a digest as a note. Pin the image to a digest in the form image:tag@sha256:\\<digest\\>. Look the digest up with docker buildx imagetools inspect \\<image:tag\\> --format '{{json .Manifest.Digest}}'. The pin-base-image fix carries no edits because lint works offline; update pinned digests deliberately, for example with a dependency update bot.\n\n[Documentation](https://github.com/omerozkilic/cacheblame/blob/main/docs/codes/CB502.md)"
+              },
+              "helpUri": "https://github.com/omerozkilic/cacheblame/blob/main/docs/codes/CB502.md",
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "tags": [
+                  "cache",
+                  "dockerfile",
+                  "cacheblame/lint"
+                ],
+                "precision": "medium",
+                "problem.severity": "warning"
+              }
+            },
+            {
+              "id": "CB503",
+              "name": "VolatileArgDeclaredEarly",
+              "shortDescription": {
+                "text": "An ARG whose value usually changes on every build is declared before RUN steps that do not use it."
+              },
+              "fullDescription": {
+                "text": "A build argument from a fixed list of names that usually change on every build (commit hashes, build dates, build numbers, CI run identifiers and cache busters such as GIT_COMMIT or BUILD_DATE) is declared inside a stage, and RUN steps follow the declaration before the first instruction that references it. Build arguments in scope are part of the cache key of every later RUN, so those steps run again whenever the value changes, even though they do not use it."
+              },
+              "help": {
+                "text": "A build argument from a fixed list of names that usually change on every build (commit hashes, build dates, build numbers, CI run identifiers and cache busters such as GIT_COMMIT or BUILD_DATE) is declared inside a stage, and RUN steps follow the declaration before the first instruction that references it. Build arguments in scope are part of the cache key of every later RUN, so those steps run again whenever the value changes, even though they do not use it. Declare the ARG immediately before the first instruction that uses it, or as late as possible when it is not referenced. The move-arg-later fix moves the declaration but is not marked safe, because a RUN can read the argument implicitly as an environment variable. When the ARG has a default value or declares several names, the fix is manual so that no value is ever printed.",
+                "markdown": "A build argument from a fixed list of names that usually change on every build (commit hashes, build dates, build numbers, CI run identifiers and cache busters such as GIT\\_COMMIT or BUILD\\_DATE) is declared inside a stage, and RUN steps follow the declaration before the first instruction that references it. Build arguments in scope are part of the cache key of every later RUN, so those steps run again whenever the value changes, even though they do not use it. Declare the ARG immediately before the first instruction that uses it, or as late as possible when it is not referenced. The move-arg-later fix moves the declaration but is not marked safe, because a RUN can read the argument implicitly as an environment variable. When the ARG has a default value or declares several names, the fix is manual so that no value is ever printed.\n\n[Documentation](https://github.com/omerozkilic/cacheblame/blob/main/docs/codes/CB503.md)"
+              },
+              "helpUri": "https://github.com/omerozkilic/cacheblame/blob/main/docs/codes/CB503.md",
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "tags": [
+                  "cache",
+                  "dockerfile",
+                  "cacheblame/lint"
+                ],
+                "precision": "medium",
+                "problem.severity": "warning"
+              }
+            }
+          ]
+        }
+      },
+      "automationDetails": {
+        "id": "cacheblame/lint/testdata/lintproject/Dockerfile/"
+      },
+      "invocations": [
+        {
+          "executionSuccessful": true
+        }
+      ],
+      "results": [
+        {
+          "ruleId": "CB501",
+          "ruleIndex": 2,
+          "level": "note",
+          "message": {
+            "text": "no .dockerignore found; COPY . . on line 3 sends the whole build context Fix: Create testdata/lintproject/.dockerignore listing files the image does not need"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "testdata/lintproject/Dockerfile",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 3,
+                  "startColumn": 1,
+                  "endLine": 3,
+                  "endColumn": 9
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "cacheblameFingerprint/v1": "fd35233a7867c36c7f6e33a91b3f1bb9cd6af393f17f8ae5aa2c642a5188f90f"
+          }
+        }
+      ]
+    }
+  ]
+}
