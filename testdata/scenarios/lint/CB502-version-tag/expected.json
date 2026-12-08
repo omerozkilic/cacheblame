@@ -1,0 +1,69 @@
+{
+  "kind": "cacheblame.report",
+  "schemaVersion": 1,
+  "tool": {
+    "name": "cacheblame",
+    "version": "v0.0.0-scenario"
+  },
+  "command": "lint",
+  "status": "findings",
+  "inputs": {
+    "context": ".",
+    "dockerfile": "Dockerfile"
+  },
+  "summary": {
+    "findings": 2,
+    "bySeverity": {
+      "error": 0,
+      "warning": 0,
+      "note": 2
+    }
+  },
+  "findings": [
+    {
+      "code": "CB502",
+      "title": "Unpinned base image",
+      "severity": "note",
+      "confidence": "possible",
+      "summary": "FROM golang:${GO_VERSION}-alpine is not pinned by digest; the tag can move to a new image and invalidate the cache",
+      "location": {
+        "file": "Dockerfile",
+        "line": 2,
+        "endLine": 2
+      },
+      "evidence": {
+        "reference": "golang:${GO_VERSION}-alpine",
+        "tagKind": "other"
+      },
+      "fix": {
+        "kind": "pin-base-image",
+        "safe": false,
+        "description": "Pin the image by digest: run docker buildx imagetools inspect golang:${GO_VERSION}-alpine --format '{{json .Manifest.Digest}}' and write the reference as image:tag@sha256:<digest>"
+      },
+      "docs": "https://github.com/omerozkilic/cacheblame/blob/main/docs/codes/CB502.md"
+    },
+    {
+      "code": "CB502",
+      "title": "Unpinned base image",
+      "severity": "note",
+      "confidence": "possible",
+      "summary": "COPY --from=busybox:1.37 is not pinned by digest; the tag can move to a new image and invalidate the cache",
+      "location": {
+        "file": "Dockerfile",
+        "line": 7,
+        "endLine": 7
+      },
+      "evidence": {
+        "reference": "busybox:1.37",
+        "tagKind": "other"
+      },
+      "fix": {
+        "kind": "pin-base-image",
+        "safe": false,
+        "description": "Pin the image by digest: run docker buildx imagetools inspect busybox:1.37 --format '{{json .Manifest.Digest}}' and write the reference as image:tag@sha256:<digest>"
+      },
+      "docs": "https://github.com/omerozkilic/cacheblame/blob/main/docs/codes/CB502.md"
+    }
+  ],
+  "notices": []
+}

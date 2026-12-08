@@ -1,0 +1,5 @@
+{
+  "description": "FROM alpine:latest: a CB502 warning at the FROM.",
+  "args": ["lint", "--format", "json", "."],
+  "exitCode": 0
+}
