@@ -18,5 +18,8 @@ the old one.
 | [0009](0009-repository-location.md) | Repository location and module path | Accepted |
 | [0010](0010-library-first-core.md) | Library-first core | Accepted |
 | [0011](0011-deep-mode-on-ephemeral-ci.md) | Deep mode on ephemeral CI runners | Accepted |
+| [0012](0012-dockerfile-and-ignore-file-parsing-dependencies.md) | Dockerfile and ignore-file parsing dependencies | Accepted |
+| [0013](0013-report-schema-v1.md) | Report schema v1 | Accepted |
+| [0014](0014-cli-conventions.md) | CLI conventions | Accepted |
 
 Template for new records: [`template.md`](template.md).
