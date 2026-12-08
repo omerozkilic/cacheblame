@@ -69,7 +69,8 @@ jobs:
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version: "1.27.x"
-      - run: go run golang.org/x/vuln/cmd/govulncheck@latest ./...
+      # Dependabot does not update `go run` versions; bump this one manually.
+      - run: go run golang.org/x/vuln/cmd/govulncheck@v1.10.0 ./...
 
   licenses:
     runs-on: ubuntu-latest
@@ -80,8 +81,9 @@ jobs:
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version: "1.27.x"
+      # Dependabot does not update `go run` versions; bump this one manually.
       - run: >-
-          go run github.com/google/go-licenses/v2@latest check ./...
+          go run github.com/google/go-licenses/v2@v2.0.1 check ./...
           --allowed_licenses=Apache-2.0,MIT,BSD-2-Clause,BSD-3-Clause,ISC,MPL-2.0
 
   goreleaser-check:
