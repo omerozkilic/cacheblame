@@ -18,8 +18,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   CB503 (volatile `ARG` declared early).
   `-f`/`--file` selects the Dockerfile; ignore files are looked up as BuildKit does.
 - Report contract: JSON report `schemaVersion` 1 (`kind: "cacheblame.report"`) with
-  a JSON Schema (draft 2020-12) embedded in `pkg/report`, and one documentation
-  page per code in `docs/codes/`.
+  a JSON Schema (draft 2020-12) embedded in `pkg/report` and published at
+  <https://omerozkilic.github.io/cacheblame/schema/report-v1.json>, and one
+  documentation page per code in `docs/codes/`.
 - Output formats `text`, `json` and `sarif` (SARIF 2.1.0 for GitHub code scanning).
 - `--fail-on` (`never`, `any`, `severity:<level>`, `code:CBnnn`; repeatable) with
   exit code 2 when a finding violates it. The default is `never`.
@@ -27,6 +28,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Importable analysis packages under `pkg/` (`dockerfile`, `buildcontext`, `codes`,
   `report`, `lint`, `policy`, `render`).
 - Third-party notices for compiled dependencies in `NOTICE`.
+- Release smoke test that uploads `lint` SARIF output to GitHub code scanning in a
+  sandbox repository.
 
 ### Changed
 
