@@ -1,0 +1,5 @@
+{
+  "description": "COPY . . is followed only by yarn build, which is not a dependency install: no CB500.",
+  "args": ["lint", "--format", "json", "."],
+  "exitCode": 0
+}

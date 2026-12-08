@@ -39,7 +39,7 @@ func TestCB501WithCandidates(t *testing.T) {
 		"node_modules/x/a.js": file("x"),
 		"package.json":        file("{}"),
 	}
-	r := run(t, newInput(t, "FROM node:24\nWORKDIR /app\nCOPY . .\nRUN npm ci\n", ctx))
+	r := run(t, newInput(t, "FROM node:24\nWORKDIR /app\nCOPY . .\nRUN npm run build\n", ctx))
 	f := onlyCB501(t, r)
 
 	if f.Severity != report.SeverityWarning || f.Confidence != report.ConfidencePossible {
