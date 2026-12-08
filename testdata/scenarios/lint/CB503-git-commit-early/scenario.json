@@ -1,0 +1,5 @@
+{
+  "description": "ARG GIT_COMMIT declared before go mod download: CB503 warning with a move-arg-later fix.",
+  "args": ["lint", "--format", "json", "."],
+  "exitCode": 0
+}
