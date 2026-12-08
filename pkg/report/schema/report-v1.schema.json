@@ -1,0 +1,485 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://omerozkilic.github.io/cacheblame/schema/report-v1.json",
+  "title": "cacheblame report",
+  "description": "Report produced by cacheblame (schemaVersion 1). Changes within schemaVersion 1 are additive only; consumers must ignore fields they do not know.",
+  "type": "object",
+  "required": [
+    "kind",
+    "schemaVersion",
+    "tool",
+    "command",
+    "status",
+    "findings"
+  ],
+  "properties": {
+    "kind": {
+      "const": "cacheblame.report"
+    },
+    "schemaVersion": {
+      "const": 1
+    },
+    "tool": {
+      "type": "object",
+      "required": [
+        "name",
+        "version"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        }
+      }
+    },
+    "command": {
+      "type": "string",
+      "description": "Command that produced the report. Known values: lint. Reserved: build, explain, predict."
+    },
+    "status": {
+      "type": "string",
+      "description": "Overall outcome; an open string. Known values: clean (no findings), findings. Reserved: miss, build-failed."
+    },
+    "inputs": {
+      "type": "object",
+      "description": "What the command analysed. Paths are relative and slash-separated.",
+      "properties": {
+        "context": {
+          "type": "string"
+        },
+        "dockerfile": {
+          "type": "string"
+        },
+        "ignoreFile": {
+          "type": "string"
+        },
+        "syntax": {
+          "type": "string",
+          "description": "Value of the Dockerfile's syntax directive, when present."
+        }
+      }
+    },
+    "summary": {
+      "type": "object",
+      "properties": {
+        "findings": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "bySeverity": {
+          "type": "object",
+          "properties": {
+            "error": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "warning": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "note": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        }
+      }
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/finding"
+      }
+    },
+    "notices": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/notice"
+      }
+    }
+  },
+  "$defs": {
+    "severity": {
+      "enum": [
+        "error",
+        "warning",
+        "note"
+      ]
+    },
+    "confidence": {
+      "enum": [
+        "confirmed",
+        "likely",
+        "possible"
+      ]
+    },
+    "location": {
+      "type": "object",
+      "description": "A 1-based, inclusive line range. file is relative and slash-separated.",
+      "required": [
+        "file",
+        "line",
+        "endLine"
+      ],
+      "properties": {
+        "file": {
+          "type": "string"
+        },
+        "line": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "endLine": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "role": {
+          "type": "string",
+          "description": "How a related location relates to the finding. Known values: invalidated-step, includes-path."
+        }
+      }
+    },
+    "finding": {
+      "type": "object",
+      "required": [
+        "code",
+        "title",
+        "severity",
+        "confidence",
+        "summary",
+        "location",
+        "docs"
+      ],
+      "properties": {
+        "code": {
+          "type": "string",
+          "pattern": "^CB[0-9]{3}$"
+        },
+        "title": {
+          "type": "string"
+        },
+        "severity": {
+          "$ref": "#/$defs/severity"
+        },
+        "confidence": {
+          "$ref": "#/$defs/confidence"
+        },
+        "summary": {
+          "type": "string"
+        },
+        "location": {
+          "$ref": "#/$defs/location"
+        },
+        "related": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/location"
+          }
+        },
+        "evidence": {
+          "type": "object",
+          "description": "Per-code evidence, documented on each code page. Never contains line numbers or build-arg/env values."
+        },
+        "fix": {
+          "$ref": "#/$defs/fix"
+        },
+        "docs": {
+          "type": "string",
+          "description": "URL of the code's documentation page."
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "code": {
+                "const": "CB010"
+              }
+            },
+            "required": [
+              "code"
+            ]
+          },
+          "then": {
+            "properties": {
+              "evidence": {
+                "$ref": "#/$defs/evidenceCB010"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "code": {
+                "const": "CB500"
+              }
+            },
+            "required": [
+              "code"
+            ]
+          },
+          "then": {
+            "properties": {
+              "evidence": {
+                "$ref": "#/$defs/evidenceCB500"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "code": {
+                "const": "CB501"
+              }
+            },
+            "required": [
+              "code"
+            ]
+          },
+          "then": {
+            "properties": {
+              "evidence": {
+                "$ref": "#/$defs/evidenceCB501"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "code": {
+                "const": "CB502"
+              }
+            },
+            "required": [
+              "code"
+            ]
+          },
+          "then": {
+            "properties": {
+              "evidence": {
+                "$ref": "#/$defs/evidenceCB502"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "code": {
+                "const": "CB503"
+              }
+            },
+            "required": [
+              "code"
+            ]
+          },
+          "then": {
+            "properties": {
+              "evidence": {
+                "$ref": "#/$defs/evidenceCB503"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "fix": {
+      "type": "object",
+      "required": [
+        "kind",
+        "safe",
+        "description"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "description": "Fix kind; an open string. Known values: dockerignore-append, pin-base-image, reorder-copy, move-arg-later, manual. Treat unknown kinds as manual."
+        },
+        "safe": {
+          "type": "boolean",
+          "description": "true when an agent may apply the edits without review."
+        },
+        "description": {
+          "type": "string"
+        },
+        "file": {
+          "type": "string",
+          "description": "dockerignore-append: the ignore file to append to."
+        },
+        "lines": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "dockerignore-append: the lines to append."
+        },
+        "edits": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/edit"
+          }
+        }
+      }
+    },
+    "edit": {
+      "type": "object",
+      "description": "Replaces whole lines startLine..endLine (1-based, inclusive) of file with replacement; an empty replacement deletes them. create marks a new file, with startLine and endLine 0.",
+      "required": [
+        "file",
+        "startLine",
+        "endLine",
+        "replacement"
+      ],
+      "properties": {
+        "file": {
+          "type": "string"
+        },
+        "create": {
+          "type": "boolean"
+        },
+        "startLine": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "endLine": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "replacement": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "notice": {
+      "type": "object",
+      "required": [
+        "kind",
+        "message"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "description": "Notice kind; an open string. Known values: custom-frontend, parser-warning, context-unreadable."
+        },
+        "message": {
+          "type": "string"
+        },
+        "location": {
+          "$ref": "#/$defs/location"
+        }
+      }
+    },
+    "evidenceCB010": {
+      "type": "object",
+      "required": [
+        "path",
+        "class"
+      ],
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "class": {
+          "type": "string",
+          "description": "Known values: vcs, dependency, cache, editor, file."
+        }
+      }
+    },
+    "evidenceCB500": {
+      "type": "object",
+      "required": [
+        "copy",
+        "install",
+        "manifests"
+      ],
+      "properties": {
+        "copy": {
+          "type": "string"
+        },
+        "install": {
+          "type": "object",
+          "required": [
+            "ecosystem",
+            "command"
+          ],
+          "properties": {
+            "ecosystem": {
+              "type": "string"
+            },
+            "command": {
+              "type": "string"
+            }
+          }
+        },
+        "manifests": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "evidenceCB501": {
+      "type": "object",
+      "required": [
+        "lookedFor",
+        "candidates"
+      ],
+      "properties": {
+        "lookedFor": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "candidates": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "evidenceCB502": {
+      "type": "object",
+      "required": [
+        "reference",
+        "tagKind"
+      ],
+      "properties": {
+        "reference": {
+          "type": "string",
+          "description": "The image reference as written, variables unexpanded."
+        },
+        "tagKind": {
+          "type": "string",
+          "description": "Known values: none, latest, other."
+        }
+      }
+    },
+    "evidenceCB503": {
+      "type": "object",
+      "required": [
+        "arg",
+        "affectedRuns"
+      ],
+      "properties": {
+        "arg": {
+          "type": "string"
+        },
+        "affectedRuns": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    }
+  }
+}

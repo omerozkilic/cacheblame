@@ -16,7 +16,7 @@ import (
 
 // errUsageShown reports that usage was already written to stderr; Run maps it
 // to exit 1 without an additional "Error:" line.
-var errUsageShown = errors.New("usage shown")
+var errUsageShown = &ExitError{Code: 1}
 
 // NewRootCmd builds the root command. Requested output (reports, help,
 // version) goes to stdout; usage for invalid invocations and errors go to
@@ -38,6 +38,7 @@ func NewRootCmd(info buildinfo.Info, stdout, stderr io.Writer) *cobra.Command {
 			return errUsageShown
 		},
 	}
+	root.PersistentFlags().String("format", "text", "output format: text, json or sarif (depends on the command)")
 	root.SetOut(stdout)
 	root.SetErr(stderr)
 	root.SetVersionTemplate(versionLine(info))
@@ -79,21 +80,39 @@ func (e *helpTopicError) Error() string {
 // Run executes the CLI with args and returns the process exit code. It owns
 // all mapping from errors to exit codes.
 func Run(info buildinfo.Info, args []string, stdout, stderr io.Writer) int {
-	cmd := NewRootCmd(info, stdout, stderr)
+	return runRoot(NewRootCmd(info, stdout, stderr), args, stderr)
+}
+
+// runRoot executes root with args and maps the result to an exit code: an
+// *ExitError yields its Code (printing its message only when it has one),
+// any other error yields 1.
+func runRoot(root *cobra.Command, args []string, stderr io.Writer) int {
 	if args == nil {
 		args = []string{}
 	}
-	cmd.SetArgs(args)
-	err := cmd.Execute()
-	switch {
-	case err == nil:
+	root.SetArgs(args)
+	err := root.Execute()
+	if err == nil {
 		return 0
-	case errors.Is(err, errUsageShown):
-		return 1
-	default:
-		_, _ = fmt.Fprintf(stderr, "Error: %v\n", err)
-		return 1
 	}
+	var exitErr *ExitError
+	if errors.As(err, &exitErr) {
+		if exitErr.Err != nil {
+			_, _ = fmt.Fprintf(stderr, "Error: %v\n", exitErr.Err)
+		}
+		return exitErr.Code
+	}
+	_, _ = fmt.Fprintf(stderr, "Error: %v\n", err)
+	return 1
+}
+
+// formatFlag returns the value of the persistent --format flag.
+func formatFlag(cmd *cobra.Command) string {
+	format, err := cmd.Flags().GetString("format")
+	if err != nil {
+		return ""
+	}
+	return format
 }
 
 // Execute runs the CLI and returns the process exit code.

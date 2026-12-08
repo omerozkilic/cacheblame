@@ -1,0 +1,234 @@
+{
+  "kind": "cacheblame.report",
+  "schemaVersion": 1,
+  "tool": {
+    "name": "cacheblame",
+    "version": "v0.1.0"
+  },
+  "command": "lint",
+  "status": "findings",
+  "inputs": {
+    "context": ".",
+    "dockerfile": "all-codes.Dockerfile",
+    "ignoreFile": "all-codes.dockerignore",
+    "syntax": "docker/dockerfile-upstream:master"
+  },
+  "summary": {
+    "findings": 5,
+    "bySeverity": {
+      "error": 0,
+      "warning": 4,
+      "note": 1
+    }
+  },
+  "findings": [
+    {
+      "code": "CB500",
+      "title": "Whole build context copied before dependency install",
+      "severity": "warning",
+      "confidence": "possible",
+      "summary": "COPY . . on line 4 precedes 'npm ci' on line 5; any source change reinstalls dependencies",
+      "location": {
+        "file": "all-codes.Dockerfile",
+        "line": 4,
+        "endLine": 4
+      },
+      "related": [
+        {
+          "file": "all-codes.Dockerfile",
+          "line": 5,
+          "endLine": 5,
+          "role": "invalidated-step"
+        }
+      ],
+      "evidence": {
+        "copy": "COPY . .",
+        "install": {
+          "ecosystem": "npm",
+          "command": "npm ci"
+        },
+        "manifests": [
+          "package.json",
+          "package-lock.json"
+        ]
+      },
+      "fix": {
+        "kind": "reorder-copy",
+        "safe": false,
+        "description": "Copy only the dependency manifests, install, then copy the rest",
+        "edits": [
+          {
+            "file": "all-codes.Dockerfile",
+            "startLine": 4,
+            "endLine": 4,
+            "replacement": [
+              "COPY package.json package-lock.json ./",
+              "RUN npm ci",
+              "COPY . ."
+            ]
+          },
+          {
+            "file": "all-codes.Dockerfile",
+            "startLine": 5,
+            "endLine": 5,
+            "replacement": []
+          }
+        ]
+      },
+      "docs": "https://github.com/omerozkilic/cacheblame/blob/main/docs/codes/CB500.md"
+    },
+    {
+      "code": "CB501",
+      "title": "Missing .dockerignore",
+      "severity": "warning",
+      "confidence": "possible",
+      "summary": "no .dockerignore found; COPY . . on line 4 sends the whole build context",
+      "location": {
+        "file": "all-codes.Dockerfile",
+        "line": 4,
+        "endLine": 4
+      },
+      "evidence": {
+        "lookedFor": [
+          "all-codes.Dockerfile.dockerignore",
+          ".dockerignore"
+        ],
+        "candidates": [
+          ".git",
+          "node_modules"
+        ]
+      },
+      "fix": {
+        "kind": "dockerignore-append",
+        "safe": true,
+        "description": "Create .dockerignore excluding 2 path(s) found in the build context",
+        "file": ".dockerignore",
+        "lines": [
+          ".git",
+          "node_modules"
+        ],
+        "edits": [
+          {
+            "file": ".dockerignore",
+            "create": true,
+            "startLine": 0,
+            "endLine": 0,
+            "replacement": [
+              ".git",
+              "node_modules"
+            ]
+          }
+        ]
+      },
+      "docs": "https://github.com/omerozkilic/cacheblame/blob/main/docs/codes/CB501.md"
+    },
+    {
+      "code": "CB502",
+      "title": "Unpinned base image",
+      "severity": "note",
+      "confidence": "possible",
+      "summary": "FROM golang:1.27 is not pinned by digest; the tag can move to a new image and invalidate the cache",
+      "location": {
+        "file": "all-codes.Dockerfile",
+        "line": 8,
+        "endLine": 8
+      },
+      "evidence": {
+        "reference": "golang:1.27",
+        "tagKind": "other"
+      },
+      "fix": {
+        "kind": "pin-base-image",
+        "safe": false,
+        "description": "Pin the image by digest: run docker buildx imagetools inspect golang:1.27 --format '{{json .Manifest.Digest}}' and write the reference as image:tag@sha256:<digest>"
+      },
+      "docs": "https://github.com/omerozkilic/cacheblame/blob/main/docs/codes/CB502.md"
+    },
+    {
+      "code": "CB503",
+      "title": "Volatile ARG declared early",
+      "severity": "warning",
+      "confidence": "possible",
+      "summary": "ARG GIT_COMMIT on line 9 is declared before 1 RUN instruction(s) that do not reference it; they rerun whenever its value changes",
+      "location": {
+        "file": "all-codes.Dockerfile",
+        "line": 9,
+        "endLine": 9
+      },
+      "related": [
+        {
+          "file": "all-codes.Dockerfile",
+          "line": 12,
+          "endLine": 12,
+          "role": "invalidated-step"
+        }
+      ],
+      "evidence": {
+        "arg": "GIT_COMMIT",
+        "affectedRuns": 1
+      },
+      "fix": {
+        "kind": "manual",
+        "safe": false,
+        "description": "Move ARG GIT_COMMIT to just before line 14"
+      },
+      "docs": "https://github.com/omerozkilic/cacheblame/blob/main/docs/codes/CB503.md"
+    },
+    {
+      "code": "CB010",
+      "title": "Likely-ignorable path in the build context",
+      "severity": "warning",
+      "confidence": "possible",
+      "summary": ".git is part of the build context and not excluded by all-codes.dockerignore",
+      "location": {
+        "file": "all-codes.dockerignore",
+        "line": 2,
+        "endLine": 2
+      },
+      "related": [
+        {
+          "file": "all-codes.Dockerfile",
+          "line": 4,
+          "endLine": 4,
+          "role": "includes-path"
+        }
+      ],
+      "evidence": {
+        "path": ".git",
+        "class": "vcs"
+      },
+      "fix": {
+        "kind": "dockerignore-append",
+        "safe": true,
+        "description": "Add \".git\" to all-codes.dockerignore",
+        "file": "all-codes.dockerignore",
+        "lines": [
+          ".git"
+        ],
+        "edits": [
+          {
+            "file": "all-codes.dockerignore",
+            "startLine": 2,
+            "endLine": 2,
+            "replacement": [
+              "*.log",
+              ".git"
+            ]
+          }
+        ]
+      },
+      "docs": "https://github.com/omerozkilic/cacheblame/blob/main/docs/codes/CB010.md"
+    }
+  ],
+  "notices": [
+    {
+      "kind": "custom-frontend",
+      "message": "syntax directive selects docker/dockerfile-upstream:master; parsing may differ from cacheblame's BuildKit v0.35.1 parser",
+      "location": {
+        "file": "all-codes.Dockerfile",
+        "line": 1,
+        "endLine": 1
+      }
+    }
+  ]
+}
