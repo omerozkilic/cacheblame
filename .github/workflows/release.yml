@@ -44,3 +44,22 @@ jobs:
           args: release --clean
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  # Starts the SARIF upload smoke test in the sandbox repository for the new
+  # release (hack/sarif-sandbox/README.md). Skipped when the token is not set.
+  sarif-sandbox:
+    needs: goreleaser
+    runs-on: ubuntu-latest
+    permissions: {}
+    env:
+      TOKEN: ${{ secrets.SARIF_SANDBOX_TOKEN }}
+    steps:
+      - name: Dispatch the sarif-smoke workflow
+        run: |
+          if [ -z "$TOKEN" ]; then
+            echo "::notice::SARIF_SANDBOX_TOKEN is not set; skipping the SARIF sandbox dispatch"
+            exit 0
+          fi
+          GH_TOKEN=$TOKEN gh api repos/omerozkilic/cacheblame-sarif-demo/dispatches \
+            -f event_type=cacheblame-release \
+            -f "client_payload[version]=$GITHUB_REF_NAME"

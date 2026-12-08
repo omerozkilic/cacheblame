@@ -1,0 +1,98 @@
+# SARIF upload smoke test. This workflow runs in the public sandbox repository
+# omerozkilic/cacheblame-sarif-demo, not in cacheblame itself; sync.sh installs
+# it there (see README.md). It lints every fixture with a released (or
+# pseudo-versioned) cacheblame, uploads the SARIF logs to code scanning and
+# checks that the expected alerts appear on the expected lines.
+name: sarif-smoke
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "cacheblame version to install (a tag, a pseudo-version or latest)"
+        required: true
+        default: latest
+  repository_dispatch:
+    types: [cacheblame-release]
+
+permissions:
+  contents: read
+
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read          # check out the fixtures
+      security-events: write  # upload SARIF to code scanning
+    strategy:
+      fail-fast: false
+      matrix:
+        # One entry per scenario in expected-alerts.json
+        # (enforced by TestSandboxMatrixListsEveryScenario in cacheblame).
+        scenario:
+          - CB010-coverage-note
+          - CB500-go-mod-download
+          - CB501-missing-dockerignore
+          - CB502-latest-tag
+          - CB503-git-commit-early
+    env:
+      VERSION: ${{ github.event.inputs.version || github.event.client_payload.version }}
+      SCENARIO: ${{ matrix.scenario }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: "1.27.x"
+          cache: false
+      - name: Install cacheblame
+        run: |
+          if ! [[ "$VERSION" =~ ^(latest|v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?)$ ]]; then
+            echo "::error::invalid version: $VERSION"
+            exit 1
+          fi
+          go install "github.com/omerozkilic/cacheblame/cmd/cacheblame@${VERSION}"
+          cacheblame version
+      - name: Lint the fixture
+        run: |
+          cacheblame lint --format sarif -f "fixtures/${SCENARIO}/Dockerfile" "fixtures/${SCENARIO}" > "${SCENARIO}.sarif"
+      - uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          sarif_file: ${{ matrix.scenario }}.sarif
+          wait-for-processing: true
+
+  verify:
+    needs: upload
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read         # check out expected-alerts.json
+      security-events: read  # list code-scanning alerts
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check the expected alerts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api --paginate \
+            "repos/${GITHUB_REPOSITORY}/code-scanning/alerts?tool_name=cacheblame&state=open&per_page=100" \
+            > "$RUNNER_TEMP/alerts.json"
+          missing=$(jq -c -n \
+            --slurpfile pages "$RUNNER_TEMP/alerts.json" \
+            --slurpfile want expected-alerts.json '
+              ($pages | add // []) as $alerts
+              | $want[0]
+              | map(select(. as $w | $alerts | any(
+                  .rule.id == $w.rule
+                  and .most_recent_instance.location.path == $w.path
+                  and .most_recent_instance.location.start_line == $w.line
+                ) | not))')
+          echo "open cacheblame alerts:"
+          jq -s -r 'add // [] | .[] | "  \(.rule.id) \(.most_recent_instance.location.path):\(.most_recent_instance.location.start_line)"' "$RUNNER_TEMP/alerts.json"
+          if [ "$(jq length <<<"$missing")" -ne 0 ]; then
+            echo "::error::expected alerts not found: $missing"
+            exit 1
+          fi
+          echo "all expected alerts found"
