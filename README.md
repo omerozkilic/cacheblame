@@ -37,8 +37,6 @@ AI coding agents and CI automation can act on it.
 
 ## Install
 
-> v0.0.x releases only provide `cacheblame version`; `cacheblame lint` ships with v0.1.
-
 Pre-built binaries for Linux, macOS and Windows (amd64, arm64) are on the
 [releases page](https://github.com/omerozkilic/cacheblame/releases).
 
@@ -57,7 +55,7 @@ Every release publishes `checksums.txt`, signed keylessly with
 for each archive.
 
 ```bash
-VERSION=v0.0.1
+VERSION=v0.1.0
 cosign verify-blob \
   --bundle checksums.txt.sigstore.json \
   --certificate-identity "https://github.com/omerozkilic/cacheblame/.github/workflows/release.yml@refs/tags/${VERSION}" \
@@ -69,8 +67,8 @@ sha256sum --ignore-missing -c checksums.txt
 Container images are signed as well:
 
 ```bash
-cosign verify ghcr.io/omerozkilic/cacheblame:v0.0.1 \
-  --certificate-identity "https://github.com/omerozkilic/cacheblame/.github/workflows/release.yml@refs/tags/v0.0.1" \
+cosign verify ghcr.io/omerozkilic/cacheblame:v0.1.0 \
+  --certificate-identity "https://github.com/omerozkilic/cacheblame/.github/workflows/release.yml@refs/tags/v0.1.0" \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
 ```
 
