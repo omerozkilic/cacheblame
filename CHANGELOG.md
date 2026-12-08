@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- `lint` no longer reports a `custom-frontend` notice when the `# syntax=` directive
+  selects the official frontend by digest alone (`docker/dockerfile@sha256:…`) or
+  with a `docker.io/` prefix.
+
 ## [0.1.0] - 2026-12-08
 
 `cacheblame lint` and the report contract.
