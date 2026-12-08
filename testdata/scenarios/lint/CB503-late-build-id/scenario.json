@@ -1,0 +1,5 @@
+{
+  "description": "Volatile ARGs declared late, followed only by ENV, LABEL, ENTRYPOINT and CMD: no CB503.",
+  "args": ["lint", "--format", "json", "."],
+  "exitCode": 0
+}
