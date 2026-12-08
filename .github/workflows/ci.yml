@@ -119,10 +119,38 @@ jobs:
       - run: make snapshot
       - run: ./dist/cacheblame_linux_amd64_v1/cacheblame version
 
+  # Validates the SARIF goldens against the official OASIS SARIF 2.1.0 schema
+  # (D17). The schema is not vendored: it is fetched at a pinned commit of
+  # oasis-tcs/sarif-spec and checked against a committed SHA-256.
+  sarif-schema:
+    runs-on: ubuntu-latest
+    env:
+      SARIF_SPEC_COMMIT: 1742a253eb654bf8a4ed7c60eaef7412b2c23553
+      SARIF_SCHEMA_SHA256: c3b4bb2d6093897483348925aaa73af03b3e3f4bd4ca38cef26dcb4212a2682e
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: "1.27.x"
+      - name: Fetch the SARIF 2.1.0 schema at the pinned commit
+        run: |
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/sarif-schema-2.1.0.json" \
+            "https://raw.githubusercontent.com/oasis-tcs/sarif-spec/${SARIF_SPEC_COMMIT}/sarif-2.1/schema/sarif-schema-2.1.0.json"
+          echo "${SARIF_SCHEMA_SHA256}  $RUNNER_TEMP/sarif-schema-2.1.0.json" | sha256sum -c -
+      - name: Validate the SARIF goldens against the schema
+        shell: bash
+        run: |
+          CACHEBLAME_SARIF_SCHEMA="$RUNNER_TEMP/sarif-schema-2.1.0.json" \
+            go test ./pkg/render/ -run '^TestSARIFMatchesOASISSchema$' -count=1 -v | tee "$RUNNER_TEMP/sarif-schema.log"
+          # The test skips without the schema; require that it actually ran.
+          grep -q -- '^--- PASS: TestSARIFMatchesOASISSchema' "$RUNNER_TEMP/sarif-schema.log"
+
   # Single stable check for branch protection: matrix job names are generated.
   ci-ok:
     if: always()
-    needs: [test, test-arm64, lint, vulncheck, licenses, goreleaser-check, snapshot]
+    needs: [test, test-arm64, lint, vulncheck, licenses, goreleaser-check, snapshot, sarif-schema]
     runs-on: ubuntu-latest
     steps:
       - name: All required jobs succeeded (skipped is allowed)
