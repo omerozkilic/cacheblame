@@ -340,3 +340,39 @@ func TestSARIFMatchesOASISSchema(t *testing.T) {
 		}
 	}
 }
+
+func TestSARIFMessageIsSentences(t *testing.T) {
+	tests := []struct {
+		name, summary string
+		fix           *report.Fix
+		want          string
+	}{
+		{"no fix", "FROM alpine is not pinned by digest", nil,
+			"FROM alpine is not pinned by digest."},
+		{"fix", "FROM alpine is not pinned by digest", &report.Fix{Kind: report.FixManual, Description: "Pin the image by digest"},
+			"FROM alpine is not pinned by digest. Fix: Pin the image by digest."},
+		{"already punctuated", "Is it pinned?", &report.Fix{Kind: report.FixManual, Description: "Pin it."},
+			"Is it pinned? Fix: Pin it."},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			f := oneFinding("Dockerfile", 1, `{"reference":"alpine"}`)
+			f.Summary, f.Fix = tt.summary, tt.fix
+			var d struct {
+				Runs []struct {
+					Results []struct {
+						Message struct {
+							Text string `json:"text"`
+						} `json:"message"`
+					} `json:"results"`
+				} `json:"runs"`
+			}
+			if err := json.Unmarshal(renderSARIF(t, reportWith(f), Options{}), &d); err != nil {
+				t.Fatal(err)
+			}
+			if got := d.Runs[0].Results[0].Message.Text; got != tt.want {
+				t.Errorf("message.text = %q, want %q", got, tt.want)
+			}
+		})
+	}
+}

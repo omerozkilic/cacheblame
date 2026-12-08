@@ -161,7 +161,7 @@
           "ruleIndex": 2,
           "level": "note",
           "message": {
-            "text": "no .dockerignore found; COPY . . on line 3 sends the whole build context Fix: Create testdata/lintproject/.dockerignore listing files the image does not need"
+            "text": "no .dockerignore found; COPY . . on line 3 sends the whole build context. Fix: Create testdata/lintproject/.dockerignore listing files the image does not need."
           },
           "locations": [
             {

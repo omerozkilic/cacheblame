@@ -143,9 +143,9 @@ func SARIF(w io.Writer, r *report.Report, opt Options) error {
 		if err != nil {
 			return err
 		}
-		msg := f.Summary
+		msg := sentence(f.Summary)
 		if f.Fix != nil {
-			msg += " Fix: " + f.Fix.Description
+			msg += " Fix: " + sentence(f.Fix.Description)
 		}
 		res := sarifResult{
 			RuleID:              f.Code,
@@ -251,4 +251,13 @@ func fingerprint(f report.Finding, seen map[string]int) (string, error) {
 	seen[key]++
 	sum := sha256.Sum256([]byte(key + "\x00" + strconv.Itoa(occurrence)))
 	return hex.EncodeToString(sum[:]), nil
+}
+
+// sentence ends s with a full stop unless it already ends with terminal
+// punctuation, so that the summary and the fix read as sentences.
+func sentence(s string) string {
+	if s == "" || strings.HasSuffix(s, ".") || strings.HasSuffix(s, "!") || strings.HasSuffix(s, "?") {
+		return s
+	}
+	return s + "."
 }
