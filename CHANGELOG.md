@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-08
+
+`cacheblame lint` and the report contract.
+
 ### Added
 
 - `cacheblame lint [CONTEXT]`: finds cache-hostile patterns in a Dockerfile and its
@@ -57,5 +61,6 @@ First release: project foundations. cacheblame does not analyse builds yet.
   arm64), checksums signed with cosign, SBOMs, and a multi-arch container image on
   GitHub Container Registry.
 
-[Unreleased]: https://github.com/omerozkilic/cacheblame/compare/v0.0.1...HEAD
+[Unreleased]: https://github.com/omerozkilic/cacheblame/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/omerozkilic/cacheblame/compare/v0.0.1...v0.1.0
 [0.0.1]: https://github.com/omerozkilic/cacheblame/releases/tag/v0.0.1
