@@ -4,11 +4,28 @@ linters:
   default: standard
   enable:
     - bodyclose
+    - depguard
     - errorlint
     - gosec
     - misspell
     - revive
     - unconvert
+  settings:
+    depguard:
+      rules:
+        # ADR-0010: the core under pkg/ never depends on frontends.
+        core:
+          files:
+            - "**/pkg/**/*.go"
+          deny:
+            - pkg: github.com/spf13/cobra
+              desc: "pkg/ must stay frontend-free (ADR-0010)"
+            - pkg: github.com/omerozkilic/cacheblame/internal/cli
+              desc: "pkg/ must stay frontend-free (ADR-0010)"
+            - pkg: github.com/omerozkilic/cacheblame/cmd
+              desc: "pkg/ must stay frontend-free (ADR-0010)"
+            - pkg: github.com/omerozkilic/cacheblame/integrations
+              desc: "pkg/ must stay frontend-free (ADR-0010)"
   exclusions:
     rules:
       # Tests read and write fixed golden files under testdata/.
