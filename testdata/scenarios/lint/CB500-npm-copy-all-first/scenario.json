@@ -1,0 +1,5 @@
+{
+  "description": "COPY . . before npm ci: CB500 warning with a reorder-copy fix that copies package.json and package-lock.json first.",
+  "args": ["lint", "--format", "json", "."],
+  "exitCode": 0
+}

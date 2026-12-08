@@ -1,0 +1,81 @@
+{
+  "kind": "cacheblame.report",
+  "schemaVersion": 1,
+  "tool": {
+    "name": "cacheblame",
+    "version": "v0.0.0-scenario"
+  },
+  "command": "lint",
+  "status": "findings",
+  "inputs": {
+    "context": ".",
+    "dockerfile": "Dockerfile",
+    "ignoreFile": ".dockerignore"
+  },
+  "summary": {
+    "findings": 1,
+    "bySeverity": {
+      "error": 0,
+      "warning": 1,
+      "note": 0
+    }
+  },
+  "findings": [
+    {
+      "code": "CB500",
+      "title": "Whole build context copied before dependency install",
+      "severity": "warning",
+      "confidence": "possible",
+      "summary": "COPY . . on line 3 precedes 'go mod download' on line 4; any source change reinstalls dependencies",
+      "location": {
+        "file": "Dockerfile",
+        "line": 3,
+        "endLine": 3
+      },
+      "related": [
+        {
+          "file": "Dockerfile",
+          "line": 4,
+          "endLine": 4,
+          "role": "invalidated-step"
+        }
+      ],
+      "evidence": {
+        "copy": "COPY . .",
+        "install": {
+          "ecosystem": "go",
+          "command": "go mod download"
+        },
+        "manifests": [
+          "go.mod",
+          "go.sum"
+        ]
+      },
+      "fix": {
+        "kind": "reorder-copy",
+        "safe": false,
+        "description": "Copy only the dependency manifests, install, then copy the rest",
+        "edits": [
+          {
+            "file": "Dockerfile",
+            "startLine": 3,
+            "endLine": 3,
+            "replacement": [
+              "COPY go.mod go.sum ./",
+              "RUN go mod download",
+              "COPY . ."
+            ]
+          },
+          {
+            "file": "Dockerfile",
+            "startLine": 4,
+            "endLine": 4,
+            "replacement": []
+          }
+        ]
+      },
+      "docs": "https://github.com/omerozkilic/cacheblame/blob/main/docs/codes/CB500.md"
+    }
+  ],
+  "notices": []
+}

@@ -1,0 +1,5 @@
+{
+  "description": "COPY . . before go mod download: CB500 warning with a reorder-copy fix that copies go.mod and go.sum first.",
+  "args": ["lint", "--format", "json", "."],
+  "exitCode": 0
+}

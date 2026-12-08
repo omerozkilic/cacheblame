@@ -40,6 +40,7 @@ type Rule interface {
 var rules = []Rule{
 	cb501{},
 	cb502{},
+	cb500{},
 }
 
 // knownFrontend matches syntax directives that select the official
