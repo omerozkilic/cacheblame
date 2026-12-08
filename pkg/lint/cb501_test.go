@@ -134,7 +134,7 @@ func TestCB501UnreadableContext(t *testing.T) {
 	wantFix := &report.Fix{
 		Kind:        report.FixDockerignoreAppend,
 		Safe:        true,
-		Description: "Create .dockerignore excluding 1 path(s) found in the build context",
+		Description: "Create .dockerignore excluding .git, a default because the build context could not be read",
 		File:        ".dockerignore",
 		Lines:       lines,
 		Edits:       []report.Edit{{File: ".dockerignore", Create: true, Replacement: lines}},
