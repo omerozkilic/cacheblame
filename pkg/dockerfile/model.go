@@ -87,9 +87,36 @@ func (a Arg) GoString() string { return a.Name }
 // prints the variable name only.
 func (a Arg) Format(s fmt.State, _ rune) { _, _ = fmt.Fprint(s, a.Name) }
 
-// BaseRef is the base of a stage as written in its FROM instruction.
+// BaseKind classifies what a base reference points to.
+type BaseKind int
+
+// Base reference kinds.
+const (
+	BaseImage      BaseKind = iota // a registry image
+	BaseStage                      // an earlier build stage, see BaseRef.StageIndex
+	BaseScratch                    // the empty image "scratch"
+	BaseUnresolved                 // cannot be resolved statically, e.g. an ARG without a default
+)
+
+// TagKind classifies the tag of a resolved image reference.
+type TagKind int
+
+// Tag kinds.
+const (
+	TagNone   TagKind = iota // no tag, e.g. "alpine" or "alpine@sha256:..."
+	TagLatest                // the tag "latest"
+	TagOther                 // any other tag
+)
+
+// BaseRef is a base image reference, as used by FROM or COPY --from.
+//
+// The resolved reference is kept unexported and is never formatted: it may
+// contain ARG default values (D8). Every fmt verb and String/GoString print Raw.
 type BaseRef struct {
-	Raw string // as written, e.g. "golang:${GO_VERSION}-alpine"
+	Raw        string // as written, e.g. "golang:${GO_VERSION}-alpine"
+	Kind       BaseKind
+	StageIndex int    // valid when Kind == BaseStage
+	resolved   string // expanded; may contain ARG defaults (D8), never exported
 }
 
 // ParseError is a Dockerfile parse error. Line is always >= 1.
