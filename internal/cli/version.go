@@ -28,15 +28,7 @@ func newVersionCmd(info buildinfo.Info) *cobra.Command {
 func writeVersion(w io.Writer, info buildinfo.Info, format string) error {
 	switch format {
 	case "text":
-		parts := make([]string, 0, 4)
-		if info.Commit != "" {
-			parts = append(parts, "commit "+info.Commit)
-		}
-		if info.Date != "" {
-			parts = append(parts, "built "+info.Date)
-		}
-		parts = append(parts, info.GoVersion, info.Platform)
-		_, err := fmt.Fprintf(w, "cacheblame %s (%s)\n", info.Version, strings.Join(parts, ", "))
+		_, err := io.WriteString(w, versionLine(info))
 		return err
 	case "json":
 		enc := json.NewEncoder(w)
@@ -45,4 +37,18 @@ func writeVersion(w io.Writer, info buildinfo.Info, format string) error {
 	default:
 		return fmt.Errorf("unsupported format %q (want text or json)", format)
 	}
+}
+
+// versionLine renders the text form of the version, with a trailing newline.
+// It is shared by "cacheblame version" and "cacheblame --version".
+func versionLine(info buildinfo.Info) string {
+	parts := make([]string, 0, 4)
+	if info.Commit != "" {
+		parts = append(parts, "commit "+info.Commit)
+	}
+	if info.Date != "" {
+		parts = append(parts, "built "+info.Date)
+	}
+	parts = append(parts, info.GoVersion, info.Platform)
+	return fmt.Sprintf("cacheblame %s (%s)\n", info.Version, strings.Join(parts, ", "))
 }
