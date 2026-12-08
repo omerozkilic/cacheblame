@@ -1,0 +1,5 @@
+{
+  "description": "A .dockerignore exists: no CB501.",
+  "args": ["lint", "--format", "json", "."],
+  "exitCode": 0
+}
