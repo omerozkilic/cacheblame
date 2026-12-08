@@ -35,8 +35,29 @@ func Get() Info {
 
 func fromBuildInfo(bi *debug.BuildInfo, ok bool) Info {
 	info := Info{Version: "dev"}
-	if ok && bi != nil && bi.Main.Version != "" && bi.Main.Version != "(devel)" {
+	if !ok || bi == nil {
+		return withRuntime(info)
+	}
+	if bi.Main.Version != "" && bi.Main.Version != "(devel)" {
 		info.Version = bi.Main.Version
+	}
+	// Builds from a VCS checkout record the revision; module downloads do not.
+	var modified bool
+	for _, s := range bi.Settings {
+		switch s.Key {
+		case "vcs.revision":
+			info.Commit = s.Value
+			if len(info.Commit) > 7 {
+				info.Commit = info.Commit[:7]
+			}
+		case "vcs.time":
+			info.Date = s.Value
+		case "vcs.modified":
+			modified = s.Value == "true"
+		}
+	}
+	if modified && info.Commit != "" {
+		info.Commit += "-dirty"
 	}
 	return withRuntime(info)
 }
