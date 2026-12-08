@@ -1,0 +1,28 @@
+all-codes.Dockerfile:4  [33mwarning[0m  [1mCB500[0m  Whole build context copied before dependency install
+  COPY . . on line 4 precedes 'npm ci' on line 5; any source change reinstalls dependencies
+  fix (reorder-copy, review required): Copy only the dependency manifests, install, then copy the rest
+  docs: https://github.com/omerozkilic/cacheblame/blob/main/docs/codes/CB500.md
+
+all-codes.Dockerfile:4  [33mwarning[0m  [1mCB501[0m  Missing .dockerignore
+  no .dockerignore found; COPY . . on line 4 sends the whole build context
+  fix (dockerignore-append): Create .dockerignore excluding 2 path(s) found in the build context
+  docs: https://github.com/omerozkilic/cacheblame/blob/main/docs/codes/CB501.md
+
+all-codes.Dockerfile:8  [36mnote[0m  [1mCB502[0m  Unpinned base image
+  FROM golang:1.27 is not pinned by digest; the tag can move to a new image and invalidate the cache
+  fix (pin-base-image, review required): Pin the image by digest: run docker buildx imagetools inspect golang:1.27 --format '{{json .Manifest.Digest}}' and write the reference as image:tag@sha256:<digest>
+  docs: https://github.com/omerozkilic/cacheblame/blob/main/docs/codes/CB502.md
+
+all-codes.Dockerfile:9  [33mwarning[0m  [1mCB503[0m  Volatile ARG declared early
+  ARG GIT_COMMIT on line 9 is declared before 1 RUN instruction(s) that do not reference it; they rerun whenever its value changes
+  fix (manual, review required): Move ARG GIT_COMMIT to just before line 14
+  docs: https://github.com/omerozkilic/cacheblame/blob/main/docs/codes/CB503.md
+
+all-codes.dockerignore:2  [33mwarning[0m  [1mCB010[0m  Likely-ignorable path in the build context
+  .git is part of the build context and not excluded by all-codes.dockerignore
+  fix (dockerignore-append): Add ".git" to all-codes.dockerignore
+  docs: https://github.com/omerozkilic/cacheblame/blob/main/docs/codes/CB010.md
+
+notice: syntax directive selects docker/dockerfile-upstream:master; parsing may differ from cacheblame's BuildKit v0.35.1 parser
+
+5 findings (4 warnings, 1 note) in all-codes.Dockerfile
