@@ -3,16 +3,13 @@ package cli
 import (
 	"bytes"
 	"encoding/json"
-	"flag"
-	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 
 	"github.com/omerozkilic/cacheblame/internal/buildinfo"
+	"github.com/omerozkilic/cacheblame/internal/testutil/golden"
 )
-
-var update = flag.Bool("update", false, "rewrite golden files")
 
 var fixedInfo = buildinfo.Info{
 	Version:   "v1.2.3",
@@ -31,29 +28,12 @@ func run(t *testing.T, args ...string) (stdout, stderr string, err error) {
 	return out.String(), errOut.String(), err
 }
 
-func assertGolden(t *testing.T, name, got string) {
-	t.Helper()
-	path := filepath.Join("testdata", name)
-	if *update {
-		if err := os.WriteFile(path, []byte(got), 0o644); err != nil {
-			t.Fatal(err)
-		}
-	}
-	want, err := os.ReadFile(path)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if got != string(want) {
-		t.Fatalf("output mismatch for %s\n got: %q\nwant: %q", name, got, want)
-	}
-}
-
 func TestVersionText(t *testing.T) {
 	out, _, err := run(t, "version")
 	if err != nil {
 		t.Fatal(err)
 	}
-	assertGolden(t, "version.golden", out)
+	golden.Assert(t, filepath.Join("testdata", "version.golden"), []byte(out))
 }
 
 func TestVersionTextOmitsUnknownFields(t *testing.T) {
@@ -64,7 +44,7 @@ func TestVersionTextOmitsUnknownFields(t *testing.T) {
 	if err := cmd.Execute(); err != nil {
 		t.Fatal(err)
 	}
-	assertGolden(t, "version_minimal.golden", out.String())
+	golden.Assert(t, filepath.Join("testdata", "version_minimal.golden"), out.Bytes())
 }
 
 func TestVersionJSON(t *testing.T) {
@@ -72,7 +52,7 @@ func TestVersionJSON(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	assertGolden(t, "version_json.golden", out)
+	golden.Assert(t, filepath.Join("testdata", "version_json.golden"), []byte(out))
 	var got buildinfo.Info
 	if err := json.Unmarshal([]byte(out), &got); err != nil {
 		t.Fatalf("invalid JSON: %v", err)
