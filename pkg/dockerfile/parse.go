@@ -53,7 +53,7 @@ func (f *File) add(node *parser.Node, v any) error {
 		f.Stages = append(f.Stages, Stage{
 			Index:    len(f.Stages),
 			Name:     c.Name,
-			Base:     BaseRef{Raw: c.BaseName},
+			Base:     f.ResolveRef(c.BaseName, len(f.Stages)),
 			Platform: c.Platform,
 			Location: loc,
 		})
