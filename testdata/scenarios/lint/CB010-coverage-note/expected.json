@@ -1,0 +1,71 @@
+{
+  "kind": "cacheblame.report",
+  "schemaVersion": 1,
+  "tool": {
+    "name": "cacheblame",
+    "version": "v0.0.0-scenario"
+  },
+  "command": "lint",
+  "status": "findings",
+  "inputs": {
+    "context": ".",
+    "dockerfile": "Dockerfile",
+    "ignoreFile": ".dockerignore"
+  },
+  "summary": {
+    "findings": 1,
+    "bySeverity": {
+      "error": 0,
+      "warning": 0,
+      "note": 1
+    }
+  },
+  "findings": [
+    {
+      "code": "CB010",
+      "title": "Likely-ignorable path in the build context",
+      "severity": "note",
+      "confidence": "possible",
+      "summary": "coverage is part of the build context and not excluded by .dockerignore",
+      "location": {
+        "file": ".dockerignore",
+        "line": 1,
+        "endLine": 1
+      },
+      "related": [
+        {
+          "file": "Dockerfile",
+          "line": 3,
+          "endLine": 3,
+          "role": "includes-path"
+        }
+      ],
+      "evidence": {
+        "path": "coverage",
+        "class": "cache"
+      },
+      "fix": {
+        "kind": "dockerignore-append",
+        "safe": true,
+        "description": "Add \"coverage\" to .dockerignore",
+        "file": ".dockerignore",
+        "lines": [
+          "coverage"
+        ],
+        "edits": [
+          {
+            "file": ".dockerignore",
+            "startLine": 1,
+            "endLine": 1,
+            "replacement": [
+              ".git",
+              "coverage"
+            ]
+          }
+        ]
+      },
+      "docs": "https://github.com/omerozkilic/cacheblame/blob/main/docs/codes/CB010.md"
+    }
+  ],
+  "notices": []
+}
