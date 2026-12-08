@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- The binary is about 1.5 MB smaller: `--version` no longer goes through a cobra
+  template, which kept unused methods in the binary.
+
 ## [0.1.0] - 2026-12-08
 
 `cacheblame lint` and the report contract.

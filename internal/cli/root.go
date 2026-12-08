@@ -25,13 +25,16 @@ func NewRootCmd(info buildinfo.Info, stdout, stderr io.Writer) *cobra.Command {
 	root := &cobra.Command{
 		Use:           "cacheblame",
 		Short:         "Explain why your Docker build cache missed",
-		Version:       info.Version,
 		SilenceUsage:  true,
 		SilenceErrors: true,
 		// A bare invocation is not a request for help: print usage to
 		// stderr and fail. Args stays unset so cobra still rejects
 		// unknown commands.
 		RunE: func(cmd *cobra.Command, _ []string) error {
+			if v, _ := cmd.Flags().GetBool("version"); v {
+				_, err := io.WriteString(cmd.OutOrStdout(), versionLine(info))
+				return err
+			}
 			if _, err := io.WriteString(cmd.ErrOrStderr(), cmd.UsageString()); err != nil {
 				return err
 			}
@@ -41,7 +44,10 @@ func NewRootCmd(info buildinfo.Info, stdout, stderr io.Writer) *cobra.Command {
 	root.PersistentFlags().String("format", "text", "output format: text, json or sarif (depends on the command)")
 	root.SetOut(stdout)
 	root.SetErr(stderr)
-	root.SetVersionTemplate(versionLine(info))
+	// --version is a plain flag rather than cobra's Version field: a custom
+	// version template makes cobra execute text/template, which disables the
+	// linker's dead-code elimination of methods (about 1.5 MB).
+	root.Flags().BoolP("version", "v", false, "version for cacheblame")
 	root.SetHelpCommand(newHelpCmd(root))
 	root.AddCommand(newLintCmd(info), newVersionCmd(info))
 	return root
