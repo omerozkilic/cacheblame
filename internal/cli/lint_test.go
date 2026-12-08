@@ -59,8 +59,9 @@ func TestLintFailOnSeverity(t *testing.T) {
 	if !strings.Contains(out, "CB501") {
 		t.Fatalf("stdout = %q, want the report", out)
 	}
-	if errOut != "" {
-		t.Fatalf("stderr = %q, want empty", errOut)
+	// ADR-0014: a non-zero exit always has a message on stderr.
+	if want := "Error: 1 finding violates --fail-on\n"; errOut != want {
+		t.Fatalf("stderr = %q, want %q", errOut, want)
 	}
 }
 

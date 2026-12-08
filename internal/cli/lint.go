@@ -134,9 +134,24 @@ func runLint(ctx context.Context, info buildinfo.Info, opt lintOptions, stdout i
 		return err
 	}
 	if code := policy.ExitCode(r, pol); code != policy.ExitOK {
-		return &ExitError{Code: code}
+		// ADR-0014: a non-zero exit always has a message on stderr.
+		return &ExitError{Code: code, Err: violationError(r, pol)}
 	}
 	return nil
+}
+
+// violationError summarises how many findings violate the --fail-on policy.
+func violationError(r *report.Report, pol policy.Policy) error {
+	n := 0
+	for _, f := range r.Findings {
+		if pol.Violates(f) {
+			n++
+		}
+	}
+	if n == 1 {
+		return errors.New("1 finding violates --fail-on")
+	}
+	return fmt.Errorf("%d findings violate --fail-on", n)
 }
 
 // defaultDockerfile returns CONTEXT/Dockerfile, or CONTEXT/dockerfile when
