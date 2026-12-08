@@ -75,6 +75,28 @@ func TestVersionRejectsUnknownFormat(t *testing.T) {
 	}
 }
 
+func TestVersionRejectsSarif(t *testing.T) {
+	code, out, errOut := runExit(t, "version", "--format", "sarif")
+	if code != 1 {
+		t.Fatalf("exit = %d, want 1", code)
+	}
+	if out != "" {
+		t.Fatalf("stdout = %q, want empty", out)
+	}
+	want := `unsupported format "sarif" for version (want text or json)`
+	if !strings.Contains(errOut, want) {
+		t.Fatalf("stderr = %q, want it to contain %q", errOut, want)
+	}
+}
+
+func TestFormatFlagIsPersistent(t *testing.T) {
+	code, out, errOut := runExit(t, "--format", "json", "version")
+	if code != 0 {
+		t.Fatalf("exit = %d, want 0 (stderr %q)", code, errOut)
+	}
+	golden.Assert(t, filepath.Join("testdata", "version_json.golden"), []byte(out))
+}
+
 func TestUnknownCommandWritesNothingToStdout(t *testing.T) {
 	out, errOut, err := run(t, "nope")
 	if err == nil {
