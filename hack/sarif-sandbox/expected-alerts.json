@@ -1,0 +1,7 @@
+[
+  {"scenario": "CB010-coverage-note", "rule": "CB010", "path": "fixtures/CB010-coverage-note/.dockerignore", "line": 1},
+  {"scenario": "CB500-go-mod-download", "rule": "CB500", "path": "fixtures/CB500-go-mod-download/Dockerfile", "line": 3},
+  {"scenario": "CB501-missing-dockerignore", "rule": "CB501", "path": "fixtures/CB501-missing-dockerignore/Dockerfile", "line": 3},
+  {"scenario": "CB502-latest-tag", "rule": "CB502", "path": "fixtures/CB502-latest-tag/Dockerfile", "line": 1},
+  {"scenario": "CB503-git-commit-early", "rule": "CB503", "path": "fixtures/CB503-git-commit-early/Dockerfile", "line": 2}
+]
