@@ -13,6 +13,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # macOS runs in macos.yml, off the pull-request path: hosted macOS runners
+  # often queue for many minutes, which held up every PR.
   test:
     name: test (${{ matrix.os }}, go ${{ matrix.go }})
     runs-on: ${{ matrix.os }}
@@ -22,7 +24,6 @@ jobs:
         include:
           - { os: ubuntu-latest, go: "1.27.x" }
           - { os: ubuntu-latest, go: "1.26.x" }
-          - { os: macos-latest, go: "1.27.x" }
           - { os: windows-latest, go: "1.27.x" }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
