@@ -1,0 +1,9 @@
+{
+  "repository": "go-gitea/gitea",
+  "path": "Dockerfile",
+  "commit": "2e315998d3ea05cdb674568ec7eb96871a1c709e",
+  "licence": "MIT",
+  "fetched": "2026-12-08",
+  "ignoreFile": ".dockerignore",
+  "licenseFile": "LICENSE"
+}

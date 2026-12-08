@@ -1,0 +1,47 @@
+{
+  "kind": "cacheblame.report",
+  "schemaVersion": 1,
+  "tool": {
+    "name": "cacheblame",
+    "version": "v0.0.0-scenario"
+  },
+  "command": "lint",
+  "status": "findings",
+  "inputs": {
+    "context": ".",
+    "dockerfile": "Dockerfile"
+  },
+  "summary": {
+    "findings": 1,
+    "bySeverity": {
+      "error": 0,
+      "warning": 1,
+      "note": 0
+    }
+  },
+  "findings": [
+    {
+      "code": "CB502",
+      "title": "Unpinned base image",
+      "severity": "warning",
+      "confidence": "possible",
+      "summary": "FROM alpine:latest is not pinned by digest; the tag can move to a new image and invalidate the cache",
+      "location": {
+        "file": "Dockerfile",
+        "line": 1,
+        "endLine": 1
+      },
+      "evidence": {
+        "reference": "alpine:latest",
+        "tagKind": "latest"
+      },
+      "fix": {
+        "kind": "pin-base-image",
+        "safe": false,
+        "description": "Pin the image by digest: run docker buildx imagetools inspect alpine:latest --format '{{json .Manifest.Digest}}' and write the reference as image:tag@sha256:<digest>"
+      },
+      "docs": "https://github.com/omerozkilic/cacheblame/blob/main/docs/codes/CB502.md"
+    }
+  ],
+  "notices": []
+}

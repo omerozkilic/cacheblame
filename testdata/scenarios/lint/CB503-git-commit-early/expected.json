@@ -1,0 +1,73 @@
+{
+  "kind": "cacheblame.report",
+  "schemaVersion": 1,
+  "tool": {
+    "name": "cacheblame",
+    "version": "v0.0.0-scenario"
+  },
+  "command": "lint",
+  "status": "findings",
+  "inputs": {
+    "context": ".",
+    "dockerfile": "Dockerfile",
+    "ignoreFile": ".dockerignore"
+  },
+  "summary": {
+    "findings": 1,
+    "bySeverity": {
+      "error": 0,
+      "warning": 1,
+      "note": 0
+    }
+  },
+  "findings": [
+    {
+      "code": "CB503",
+      "title": "Volatile ARG declared early",
+      "severity": "warning",
+      "confidence": "possible",
+      "summary": "ARG GIT_COMMIT on line 2 is declared before 1 RUN instruction(s) that do not reference it; they rerun whenever its value changes",
+      "location": {
+        "file": "Dockerfile",
+        "line": 2,
+        "endLine": 2
+      },
+      "related": [
+        {
+          "file": "Dockerfile",
+          "line": 5,
+          "endLine": 5,
+          "role": "invalidated-step"
+        }
+      ],
+      "evidence": {
+        "arg": "GIT_COMMIT",
+        "affectedRuns": 1
+      },
+      "fix": {
+        "kind": "move-arg-later",
+        "safe": false,
+        "description": "Move ARG GIT_COMMIT to just before line 7",
+        "edits": [
+          {
+            "file": "Dockerfile",
+            "startLine": 2,
+            "endLine": 2,
+            "replacement": []
+          },
+          {
+            "file": "Dockerfile",
+            "startLine": 7,
+            "endLine": 7,
+            "replacement": [
+              "ARG GIT_COMMIT",
+              "RUN go build -ldflags \"-X main.commit=$GIT_COMMIT\" -o /out/app ."
+            ]
+          }
+        ]
+      },
+      "docs": "https://github.com/omerozkilic/cacheblame/blob/main/docs/codes/CB503.md"
+    }
+  ],
+  "notices": []
+}

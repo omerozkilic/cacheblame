@@ -1,0 +1,8 @@
+{
+  "repository": "docker-library/python",
+  "path": "3.13/slim-bookworm/Dockerfile",
+  "commit": "fe8f639a49fc86ff2976eabe836322d4c6ccc360",
+  "licence": "MIT",
+  "fetched": "2026-12-08",
+  "licenseFile": "LICENSE"
+}

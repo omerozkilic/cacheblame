@@ -1,0 +1,5 @@
+{
+  "description": "A coverage report is not excluded by .dockerignore: CB010 note.",
+  "args": ["lint", "--format", "json", "."],
+  "exitCode": 0
+}

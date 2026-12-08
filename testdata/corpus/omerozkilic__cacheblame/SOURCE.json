@@ -1,0 +1,9 @@
+{
+  "repository": "omerozkilic/cacheblame",
+  "path": "Dockerfile.release",
+  "commit": "f5f5cc141acd2757c1d20cbb264623991b16aaf393805c8a4939885b4dfaac05",
+  "licence": "Apache-2.0",
+  "fetched": "2026-12-08",
+  "licenseFile": "LICENSE",
+  "noticeFile": "NOTICE"
+}

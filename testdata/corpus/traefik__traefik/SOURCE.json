@@ -1,0 +1,9 @@
+{
+  "repository": "traefik/traefik",
+  "path": "Dockerfile",
+  "commit": "43b27758c5ffc5fd92f50652fa1bcb7a4d97cf2b",
+  "licence": "MIT",
+  "fetched": "2026-12-08",
+  "ignoreFile": ".dockerignore",
+  "licenseFile": "LICENSE.md"
+}

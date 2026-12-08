@@ -1,0 +1,5 @@
+{
+  "description": "Every likely-ignorable path is excluded by .dockerignore: no CB010.",
+  "args": ["lint", "--format", "json", "."],
+  "exitCode": 0
+}

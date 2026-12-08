@@ -53,8 +53,10 @@ func (cb501) Check(in *Input) []report.Finding {
 
 	file := path.Join(in.ContextDir, ".dockerignore")
 	lines := candidates
+	description := fmt.Sprintf("Create %s excluding %d path(s) found in the build context", file, len(lines))
 	if !in.ContextReadable {
 		lines = []string{".git"}
+		description = fmt.Sprintf("Create %s excluding .git, a default because the build context could not be read", file)
 	}
 	if len(lines) == 0 {
 		f.Fix = &report.Fix{
@@ -65,7 +67,7 @@ func (cb501) Check(in *Input) []report.Finding {
 		f.Fix = &report.Fix{
 			Kind:        report.FixDockerignoreAppend,
 			Safe:        true,
-			Description: fmt.Sprintf("Create %s excluding %d path(s) found in the build context", file, len(lines)),
+			Description: description,
 			File:        file,
 			Lines:       lines,
 			Edits:       []report.Edit{{File: file, Create: true, Replacement: lines}},

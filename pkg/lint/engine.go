@@ -39,6 +39,10 @@ type Rule interface {
 // rules are run in order. Each new rule appends one entry.
 var rules = []Rule{
 	cb501{},
+	cb502{},
+	cb500{},
+	cb503{},
+	cb010{},
 }
 
 // knownFrontend matches syntax directives that select the official

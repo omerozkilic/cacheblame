@@ -1,0 +1,9 @@
+{
+  "repository": "vercel/next.js",
+  "path": "examples/with-docker/Dockerfile",
+  "commit": "140c503374fa506f20e902eecf1984ec760b0ab6",
+  "licence": "MIT",
+  "fetched": "2026-12-08",
+  "ignoreFile": "examples/with-docker/.dockerignore",
+  "licenseFile": "license.md"
+}

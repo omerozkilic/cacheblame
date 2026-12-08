@@ -1,0 +1,5 @@
+{
+  "description": "FROM ${BUILD_FROM} with no default cannot be resolved statically: no CB502.",
+  "args": ["lint", "--format", "json", "."],
+  "exitCode": 0
+}

@@ -39,7 +39,7 @@ func TestCB501WithCandidates(t *testing.T) {
 		"node_modules/x/a.js": file("x"),
 		"package.json":        file("{}"),
 	}
-	r := run(t, newInput(t, "FROM node:24\nWORKDIR /app\nCOPY . .\nRUN npm ci\n", ctx))
+	r := run(t, newInput(t, "FROM node:24\nWORKDIR /app\nCOPY . .\nRUN npm run build\n", ctx))
 	f := onlyCB501(t, r)
 
 	if f.Severity != report.SeverityWarning || f.Confidence != report.ConfidencePossible {
@@ -134,7 +134,7 @@ func TestCB501UnreadableContext(t *testing.T) {
 	wantFix := &report.Fix{
 		Kind:        report.FixDockerignoreAppend,
 		Safe:        true,
-		Description: "Create .dockerignore excluding 1 path(s) found in the build context",
+		Description: "Create .dockerignore excluding .git, a default because the build context could not be read",
 		File:        ".dockerignore",
 		Lines:       lines,
 		Edits:       []report.Edit{{File: ".dockerignore", Create: true, Replacement: lines}},

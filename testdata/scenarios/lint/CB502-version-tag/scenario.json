@@ -1,0 +1,5 @@
+{
+  "description": "A version tag in FROM and in COPY --from: CB502 notes showing the references as written; the stage reference is not reported.",
+  "args": ["lint", "--format", "json", "."],
+  "exitCode": 0
+}

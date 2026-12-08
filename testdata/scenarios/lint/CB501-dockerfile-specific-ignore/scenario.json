@@ -1,0 +1,5 @@
+{
+  "description": "Only Dockerfile.dockerignore exists; BuildKit uses it, so no CB501.",
+  "args": ["lint", "--format", "json", "."],
+  "exitCode": 0
+}

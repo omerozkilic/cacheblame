@@ -1,0 +1,10 @@
+{
+  "repository": "prometheus/prometheus",
+  "path": "Dockerfile",
+  "commit": "c696e942d256c46bd8533c99b8b2db0224168abc",
+  "licence": "Apache-2.0",
+  "fetched": "2026-12-08",
+  "ignoreFile": ".dockerignore",
+  "licenseFile": "LICENSE",
+  "noticeFile": "NOTICE"
+}

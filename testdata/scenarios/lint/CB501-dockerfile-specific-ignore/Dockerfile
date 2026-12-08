@@ -1,0 +1,4 @@
+FROM alpine:3.24@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+WORKDIR /app
+COPY . .
+CMD ["true"]

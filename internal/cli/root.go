@@ -43,7 +43,7 @@ func NewRootCmd(info buildinfo.Info, stdout, stderr io.Writer) *cobra.Command {
 	root.SetErr(stderr)
 	root.SetVersionTemplate(versionLine(info))
 	root.SetHelpCommand(newHelpCmd(root))
-	root.AddCommand(newVersionCmd(info))
+	root.AddCommand(newLintCmd(info), newVersionCmd(info))
 	return root
 }
 

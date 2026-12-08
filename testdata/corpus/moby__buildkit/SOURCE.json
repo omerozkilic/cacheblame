@@ -1,0 +1,9 @@
+{
+  "repository": "moby/buildkit",
+  "path": "Dockerfile",
+  "commit": "697c758a3f8fa670fa4c6e12902ac3d8af08fafe",
+  "licence": "Apache-2.0",
+  "fetched": "2026-12-08",
+  "ignoreFile": ".dockerignore",
+  "licenseFile": "LICENSE"
+}

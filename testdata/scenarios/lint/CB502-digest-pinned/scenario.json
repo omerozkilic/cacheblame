@@ -1,0 +1,5 @@
+{
+  "description": "Every image is pinned by digest, the final stage is scratch and COPY --from names a stage: no CB502.",
+  "args": ["lint", "--format", "json", "."],
+  "exitCode": 0
+}

@@ -1,0 +1,50 @@
+{
+  "kind": "cacheblame.report",
+  "schemaVersion": 1,
+  "tool": {
+    "name": "cacheblame",
+    "version": "v1.2.3"
+  },
+  "command": "lint",
+  "status": "findings",
+  "inputs": {
+    "context": "testdata/lintproject",
+    "dockerfile": "testdata/lintproject/Dockerfile"
+  },
+  "summary": {
+    "findings": 1,
+    "bySeverity": {
+      "error": 0,
+      "warning": 0,
+      "note": 1
+    }
+  },
+  "findings": [
+    {
+      "code": "CB501",
+      "title": "Missing .dockerignore",
+      "severity": "note",
+      "confidence": "possible",
+      "summary": "no .dockerignore found; COPY . . on line 3 sends the whole build context",
+      "location": {
+        "file": "testdata/lintproject/Dockerfile",
+        "line": 3,
+        "endLine": 3
+      },
+      "evidence": {
+        "lookedFor": [
+          "testdata/lintproject/Dockerfile.dockerignore",
+          "testdata/lintproject/.dockerignore"
+        ],
+        "candidates": []
+      },
+      "fix": {
+        "kind": "manual",
+        "safe": false,
+        "description": "Create testdata/lintproject/.dockerignore listing files the image does not need"
+      },
+      "docs": "https://github.com/omerozkilic/cacheblame/blob/main/docs/codes/CB501.md"
+    }
+  ],
+  "notices": []
+}

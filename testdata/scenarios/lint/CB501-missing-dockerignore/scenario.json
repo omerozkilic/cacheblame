@@ -1,0 +1,5 @@
+{
+  "description": "No ignore file and COPY . . sends .git and node_modules: CB501 warning listing both.",
+  "args": ["lint", "--format", "json", "."],
+  "exitCode": 0
+}

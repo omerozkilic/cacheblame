@@ -1,0 +1,301 @@
+{
+  "kind": "cacheblame.report",
+  "schemaVersion": 1,
+  "tool": {
+    "name": "cacheblame",
+    "version": "v0.0.0-scenario"
+  },
+  "command": "lint",
+  "status": "findings",
+  "inputs": {
+    "context": ".",
+    "dockerfile": "Dockerfile",
+    "ignoreFile": ".dockerignore",
+    "syntax": "docker/dockerfile-upstream:master"
+  },
+  "summary": {
+    "findings": 12,
+    "bySeverity": {
+      "error": 0,
+      "warning": 0,
+      "note": 12
+    }
+  },
+  "findings": [
+    {
+      "code": "CB502",
+      "title": "Unpinned base image",
+      "severity": "note",
+      "confidence": "possible",
+      "summary": "FROM pgsty/silo:${SILO_VERSION} is not pinned by digest; the tag can move to a new image and invalidate the cache",
+      "location": {
+        "file": "Dockerfile",
+        "line": 31,
+        "endLine": 31
+      },
+      "evidence": {
+        "reference": "pgsty/silo:${SILO_VERSION}",
+        "tagKind": "other"
+      },
+      "fix": {
+        "kind": "pin-base-image",
+        "safe": false,
+        "description": "Pin the image by digest: run docker buildx imagetools inspect pgsty/silo:${SILO_VERSION} --format '{{json .Manifest.Digest}}' and write the reference as image:tag@sha256:<digest>"
+      },
+      "docs": "https://github.com/omerozkilic/cacheblame/blob/main/docs/codes/CB502.md"
+    },
+    {
+      "code": "CB502",
+      "title": "Unpinned base image",
+      "severity": "note",
+      "confidence": "possible",
+      "summary": "FROM tonistiigi/xx:${XX_VERSION} is not pinned by digest; the tag can move to a new image and invalidate the cache",
+      "location": {
+        "file": "Dockerfile",
+        "line": 34,
+        "endLine": 34
+      },
+      "evidence": {
+        "reference": "tonistiigi/xx:${XX_VERSION}",
+        "tagKind": "other"
+      },
+      "fix": {
+        "kind": "pin-base-image",
+        "safe": false,
+        "description": "Pin the image by digest: run docker buildx imagetools inspect tonistiigi/xx:${XX_VERSION} --format '{{json .Manifest.Digest}}' and write the reference as image:tag@sha256:<digest>"
+      },
+      "docs": "https://github.com/omerozkilic/cacheblame/blob/main/docs/codes/CB502.md"
+    },
+    {
+      "code": "CB502",
+      "title": "Unpinned base image",
+      "severity": "note",
+      "confidence": "possible",
+      "summary": "FROM golang:${GO_VERSION}-alpine${ALPINE_VERSION} is not pinned by digest; the tag can move to a new image and invalidate the cache",
+      "location": {
+        "file": "Dockerfile",
+        "line": 37,
+        "endLine": 37
+      },
+      "evidence": {
+        "reference": "golang:${GO_VERSION}-alpine${ALPINE_VERSION}",
+        "tagKind": "other"
+      },
+      "fix": {
+        "kind": "pin-base-image",
+        "safe": false,
+        "description": "Pin the image by digest: run docker buildx imagetools inspect golang:${GO_VERSION}-alpine${ALPINE_VERSION} --format '{{json .Manifest.Digest}}' and write the reference as image:tag@sha256:<digest>"
+      },
+      "docs": "https://github.com/omerozkilic/cacheblame/blob/main/docs/codes/CB502.md"
+    },
+    {
+      "code": "CB502",
+      "title": "Unpinned base image",
+      "severity": "note",
+      "confidence": "possible",
+      "summary": "FROM moby/moby-bin:$DOCKER_VERSION is not pinned by digest; the tag can move to a new image and invalidate the cache",
+      "location": {
+        "file": "Dockerfile",
+        "line": 39,
+        "endLine": 39
+      },
+      "evidence": {
+        "reference": "moby/moby-bin:$DOCKER_VERSION",
+        "tagKind": "other"
+      },
+      "fix": {
+        "kind": "pin-base-image",
+        "safe": false,
+        "description": "Pin the image by digest: run docker buildx imagetools inspect moby/moby-bin:$DOCKER_VERSION --format '{{json .Manifest.Digest}}' and write the reference as image:tag@sha256:<digest>"
+      },
+      "docs": "https://github.com/omerozkilic/cacheblame/blob/main/docs/codes/CB502.md"
+    },
+    {
+      "code": "CB502",
+      "title": "Unpinned base image",
+      "severity": "note",
+      "confidence": "possible",
+      "summary": "FROM dockereng/cli-bin:$DOCKER_CLI_VERSION is not pinned by digest; the tag can move to a new image and invalidate the cache",
+      "location": {
+        "file": "Dockerfile",
+        "line": 40,
+        "endLine": 40
+      },
+      "evidence": {
+        "reference": "dockereng/cli-bin:$DOCKER_CLI_VERSION",
+        "tagKind": "other"
+      },
+      "fix": {
+        "kind": "pin-base-image",
+        "safe": false,
+        "description": "Pin the image by digest: run docker buildx imagetools inspect dockereng/cli-bin:$DOCKER_CLI_VERSION --format '{{json .Manifest.Digest}}' and write the reference as image:tag@sha256:<digest>"
+      },
+      "docs": "https://github.com/omerozkilic/cacheblame/blob/main/docs/codes/CB502.md"
+    },
+    {
+      "code": "CB502",
+      "title": "Unpinned base image",
+      "severity": "note",
+      "confidence": "possible",
+      "summary": "FROM docker/buildx-bin:$BUILDX_VERSION is not pinned by digest; the tag can move to a new image and invalidate the cache",
+      "location": {
+        "file": "Dockerfile",
+        "line": 41,
+        "endLine": 41
+      },
+      "evidence": {
+        "reference": "docker/buildx-bin:$BUILDX_VERSION",
+        "tagKind": "other"
+      },
+      "fix": {
+        "kind": "pin-base-image",
+        "safe": false,
+        "description": "Pin the image by digest: run docker buildx imagetools inspect docker/buildx-bin:$BUILDX_VERSION --format '{{json .Manifest.Digest}}' and write the reference as image:tag@sha256:<digest>"
+      },
+      "docs": "https://github.com/omerozkilic/cacheblame/blob/main/docs/codes/CB502.md"
+    },
+    {
+      "code": "CB502",
+      "title": "Unpinned base image",
+      "severity": "note",
+      "confidence": "possible",
+      "summary": "FROM alpine:${ALPINE_VERSION} is not pinned by digest; the tag can move to a new image and invalidate the cache",
+      "location": {
+        "file": "Dockerfile",
+        "line": 159,
+        "endLine": 159
+      },
+      "evidence": {
+        "reference": "alpine:${ALPINE_VERSION}",
+        "tagKind": "other"
+      },
+      "fix": {
+        "kind": "pin-base-image",
+        "safe": false,
+        "description": "Pin the image by digest: run docker buildx imagetools inspect alpine:${ALPINE_VERSION} --format '{{json .Manifest.Digest}}' and write the reference as image:tag@sha256:<digest>"
+      },
+      "docs": "https://github.com/omerozkilic/cacheblame/blob/main/docs/codes/CB502.md"
+    },
+    {
+      "code": "CB502",
+      "title": "Unpinned base image",
+      "severity": "note",
+      "confidence": "possible",
+      "summary": "FROM alpine:${ALPINE_VERSION} is not pinned by digest; the tag can move to a new image and invalidate the cache",
+      "location": {
+        "file": "Dockerfile",
+        "line": 180,
+        "endLine": 180
+      },
+      "evidence": {
+        "reference": "alpine:${ALPINE_VERSION}",
+        "tagKind": "other"
+      },
+      "fix": {
+        "kind": "pin-base-image",
+        "safe": false,
+        "description": "Pin the image by digest: run docker buildx imagetools inspect alpine:${ALPINE_VERSION} --format '{{json .Manifest.Digest}}' and write the reference as image:tag@sha256:<digest>"
+      },
+      "docs": "https://github.com/omerozkilic/cacheblame/blob/main/docs/codes/CB502.md"
+    },
+    {
+      "code": "CB502",
+      "title": "Unpinned base image",
+      "severity": "note",
+      "confidence": "possible",
+      "summary": "FROM alpine:${ALPINE_VERSION} is not pinned by digest; the tag can move to a new image and invalidate the cache",
+      "location": {
+        "file": "Dockerfile",
+        "line": 208,
+        "endLine": 208
+      },
+      "evidence": {
+        "reference": "alpine:${ALPINE_VERSION}",
+        "tagKind": "other"
+      },
+      "fix": {
+        "kind": "pin-base-image",
+        "safe": false,
+        "description": "Pin the image by digest: run docker buildx imagetools inspect alpine:${ALPINE_VERSION} --format '{{json .Manifest.Digest}}' and write the reference as image:tag@sha256:<digest>"
+      },
+      "docs": "https://github.com/omerozkilic/cacheblame/blob/main/docs/codes/CB502.md"
+    },
+    {
+      "code": "CB502",
+      "title": "Unpinned base image",
+      "severity": "note",
+      "confidence": "possible",
+      "summary": "FROM alpine:${ALPINE_VERSION} is not pinned by digest; the tag can move to a new image and invalidate the cache",
+      "location": {
+        "file": "Dockerfile",
+        "line": 220,
+        "endLine": 220
+      },
+      "evidence": {
+        "reference": "alpine:${ALPINE_VERSION}",
+        "tagKind": "other"
+      },
+      "fix": {
+        "kind": "pin-base-image",
+        "safe": false,
+        "description": "Pin the image by digest: run docker buildx imagetools inspect alpine:${ALPINE_VERSION} --format '{{json .Manifest.Digest}}' and write the reference as image:tag@sha256:<digest>"
+      },
+      "docs": "https://github.com/omerozkilic/cacheblame/blob/main/docs/codes/CB502.md"
+    },
+    {
+      "code": "CB502",
+      "title": "Unpinned base image",
+      "severity": "note",
+      "confidence": "possible",
+      "summary": "FROM ubuntu:${UBUNTU_VERSION} is not pinned by digest; the tag can move to a new image and invalidate the cache",
+      "location": {
+        "file": "Dockerfile",
+        "line": 226,
+        "endLine": 226
+      },
+      "evidence": {
+        "reference": "ubuntu:${UBUNTU_VERSION}",
+        "tagKind": "other"
+      },
+      "fix": {
+        "kind": "pin-base-image",
+        "safe": false,
+        "description": "Pin the image by digest: run docker buildx imagetools inspect ubuntu:${UBUNTU_VERSION} --format '{{json .Manifest.Digest}}' and write the reference as image:tag@sha256:<digest>"
+      },
+      "docs": "https://github.com/omerozkilic/cacheblame/blob/main/docs/codes/CB502.md"
+    },
+    {
+      "code": "CB502",
+      "title": "Unpinned base image",
+      "severity": "note",
+      "confidence": "possible",
+      "summary": "FROM alpine:${ALPINE_VERSION} is not pinned by digest; the tag can move to a new image and invalidate the cache",
+      "location": {
+        "file": "Dockerfile",
+        "line": 481,
+        "endLine": 481
+      },
+      "evidence": {
+        "reference": "alpine:${ALPINE_VERSION}",
+        "tagKind": "other"
+      },
+      "fix": {
+        "kind": "pin-base-image",
+        "safe": false,
+        "description": "Pin the image by digest: run docker buildx imagetools inspect alpine:${ALPINE_VERSION} --format '{{json .Manifest.Digest}}' and write the reference as image:tag@sha256:<digest>"
+      },
+      "docs": "https://github.com/omerozkilic/cacheblame/blob/main/docs/codes/CB502.md"
+    }
+  ],
+  "notices": [
+    {
+      "kind": "custom-frontend",
+      "message": "syntax directive selects docker/dockerfile-upstream:master; parsing may differ from cacheblame's BuildKit v0.35.1 parser",
+      "location": {
+        "file": "Dockerfile",
+        "line": 1,
+        "endLine": 1
+      }
+    }
+  ]
+}

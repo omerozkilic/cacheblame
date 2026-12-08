@@ -1,0 +1,10 @@
+{
+  "repository": "apache/airflow",
+  "path": "Dockerfile",
+  "commit": "0aefb373db1c9f39f24fc326bf798342f70db0e0",
+  "licence": "Apache-2.0",
+  "fetched": "2026-12-08",
+  "ignoreFile": ".dockerignore",
+  "licenseFile": "LICENSE",
+  "noticeFile": "NOTICE"
+}

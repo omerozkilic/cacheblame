@@ -1,0 +1,8 @@
+{
+  "repository": "etcd-io/etcd",
+  "path": "Dockerfile",
+  "commit": "948fbeb5d483a3ec6d664658ee88adf18665bb89",
+  "licence": "Apache-2.0",
+  "fetched": "2026-12-08",
+  "licenseFile": "LICENSE"
+}

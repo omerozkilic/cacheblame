@@ -1,0 +1,5 @@
+{
+  "description": "ARG GITEA_VERSION before RUN go mod download: *_VERSION names are not volatile, so no CB503.",
+  "args": ["lint", "--format", "json", "."],
+  "exitCode": 0
+}

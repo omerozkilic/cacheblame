@@ -172,7 +172,7 @@
           "ruleIndex": 1,
           "level": "warning",
           "message": {
-            "text": "COPY . . on line 4 precedes 'npm ci' on line 5; any source change reinstalls dependencies Fix: Copy only the dependency manifests, install, then copy the rest"
+            "text": "COPY . . on line 4 precedes 'npm ci' on line 5; any source change reinstalls dependencies. Fix: Copy only the dependency manifests, install, then copy the rest."
           },
           "locations": [
             {
@@ -219,7 +219,7 @@
           "ruleIndex": 2,
           "level": "warning",
           "message": {
-            "text": "no .dockerignore found; COPY . . on line 4 sends the whole build context Fix: Create .dockerignore excluding 2 path(s) found in the build context"
+            "text": "no .dockerignore found; COPY . . on line 4 sends the whole build context. Fix: Create .dockerignore excluding 2 path(s) found in the build context."
           },
           "locations": [
             {
@@ -246,7 +246,7 @@
           "ruleIndex": 3,
           "level": "note",
           "message": {
-            "text": "FROM golang:1.27 is not pinned by digest; the tag can move to a new image and invalidate the cache Fix: Pin the image by digest: run docker buildx imagetools inspect golang:1.27 --format '{{json .Manifest.Digest}}' and write the reference as image:tag@sha256:<digest>"
+            "text": "FROM golang:1.27 is not pinned by digest; the tag can move to a new image and invalidate the cache. Fix: Pin the image by digest: run docker buildx imagetools inspect golang:1.27 --format '{{json .Manifest.Digest}}' and write the reference as image:tag@sha256:<digest>."
           },
           "locations": [
             {
@@ -273,7 +273,7 @@
           "ruleIndex": 4,
           "level": "warning",
           "message": {
-            "text": "ARG GIT_COMMIT on line 9 is declared before 1 RUN instruction(s) that do not reference it; they rerun whenever its value changes Fix: Move ARG GIT_COMMIT to just before line 14"
+            "text": "ARG GIT_COMMIT on line 9 is declared before 1 RUN instruction(s) that do not reference it; they rerun whenever its value changes. Fix: Move ARG GIT_COMMIT to just before line 14."
           },
           "locations": [
             {
@@ -320,7 +320,7 @@
           "ruleIndex": 0,
           "level": "warning",
           "message": {
-            "text": ".git is part of the build context and not excluded by all-codes.dockerignore Fix: Add \".git\" to all-codes.dockerignore"
+            "text": ".git is part of the build context and not excluded by all-codes.dockerignore. Fix: Add \".git\" to all-codes.dockerignore."
           },
           "locations": [
             {
