@@ -1,0 +1,5 @@
+# Allow-list style: ignore everything, then re-include sources.
+*
+!src
+!go.mod
+!go.sum

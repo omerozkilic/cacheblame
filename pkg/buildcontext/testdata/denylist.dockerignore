@@ -1,0 +1,10 @@
+﻿# Deny-list style with edge cases.
+
+.git
+node_modules/
+/abs/path
+**/*.log
+  !keep.log  
+   # not a comment
+dir/../other
+!
