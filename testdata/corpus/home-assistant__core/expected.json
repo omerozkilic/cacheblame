@@ -1,0 +1,36 @@
+{
+  "kind": "cacheblame.report",
+  "schemaVersion": 1,
+  "tool": {
+    "name": "cacheblame",
+    "version": "v0.0.0-scenario"
+  },
+  "command": "lint",
+  "status": "clean",
+  "inputs": {
+    "context": ".",
+    "dockerfile": "Dockerfile",
+    "ignoreFile": ".dockerignore",
+    "syntax": "docker/dockerfile@sha256:2780b5c3bab67f1f76c781860de469442999ed1a0d7992a5efdf2cffc0e3d769"
+  },
+  "summary": {
+    "findings": 0,
+    "bySeverity": {
+      "error": 0,
+      "warning": 0,
+      "note": 0
+    }
+  },
+  "findings": [],
+  "notices": [
+    {
+      "kind": "custom-frontend",
+      "message": "syntax directive selects docker/dockerfile@sha256:2780b5c3bab67f1f76c781860de469442999ed1a0d7992a5efdf2cffc0e3d769; parsing may differ from cacheblame's BuildKit v0.35.1 parser",
+      "location": {
+        "file": "Dockerfile",
+        "line": 1,
+        "endLine": 1
+      }
+    }
+  ]
+}

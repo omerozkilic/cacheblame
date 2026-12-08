@@ -1,0 +1,8 @@
+{
+  "repository": "tailscale/tailscale",
+  "path": "Dockerfile",
+  "commit": "74eac909fefaa90eef53b342b889164e43c8707c",
+  "licence": "BSD-3-Clause",
+  "fetched": "2026-12-08",
+  "licenseFile": "LICENSE"
+}

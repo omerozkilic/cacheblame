@@ -1,0 +1,9 @@
+{
+  "repository": "home-assistant/core",
+  "path": "Dockerfile",
+  "commit": "5815eb311cba293e746ad9526c746bbdf484e411",
+  "licence": "Apache-2.0",
+  "fetched": "2026-12-08",
+  "ignoreFile": ".dockerignore",
+  "licenseFile": "LICENSE.md"
+}
