@@ -106,3 +106,8 @@ func newFinding(code string, sev report.Severity, loc report.Location) report.Fi
 func instrLocation(f *dockerfile.File, in *dockerfile.Instruction) report.Location {
 	return *rangeLocation(f.Path, in.Location)
 }
+
+// sourceLines returns a copy of the source lines of rg.
+func sourceLines(df *dockerfile.File, rg dockerfile.Range) []string {
+	return append([]string(nil), df.Lines[rg.StartLine-1:rg.EndLine]...)
+}

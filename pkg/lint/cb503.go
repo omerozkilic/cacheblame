@@ -135,8 +135,3 @@ func references(in *dockerfile.Instruction, ref *regexp.Regexp) bool {
 	}
 	return false
 }
-
-// sourceLines returns a copy of the source lines of rg.
-func sourceLines(df *dockerfile.File, rg dockerfile.Range) []string {
-	return append([]string(nil), df.Lines[rg.StartLine-1:rg.EndLine]...)
-}

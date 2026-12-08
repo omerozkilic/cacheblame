@@ -293,7 +293,3 @@ func reorderedLines(df *dockerfile.File, src Source, dir string, manifests []str
 	out = append(out, sourceLines(df, runInstr.Location)...)
 	return append(out, sourceLines(df, src.Instr.Location)...)
 }
-
-func sourceLines(df *dockerfile.File, rg dockerfile.Range) []string {
-	return append([]string(nil), df.Lines[rg.StartLine-1:rg.EndLine]...)
-}
