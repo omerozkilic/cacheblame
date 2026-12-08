@@ -1,0 +1,5 @@
+{
+  "description": "An allow-list .dockerignore (* then !paths) excludes .git and node_modules: no CB010.",
+  "args": ["lint", "--format", "json", "."],
+  "exitCode": 0
+}

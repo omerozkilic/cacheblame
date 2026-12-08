@@ -42,6 +42,7 @@ var rules = []Rule{
 	cb502{},
 	cb500{},
 	cb503{},
+	cb010{},
 }
 
 // knownFrontend matches syntax directives that select the official

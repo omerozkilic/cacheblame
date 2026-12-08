@@ -1,0 +1,5 @@
+{
+  "description": "The .dockerignore does not exclude .git and COPY . . sends it: CB010 warning with a fix appending .git.",
+  "args": ["lint", "--format", "json", "."],
+  "exitCode": 0
+}
