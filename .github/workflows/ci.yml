@@ -60,27 +60,6 @@ jobs:
         with:
           version: v2.15.0
 
-  build:
-    name: build (${{ matrix.goos }}/${{ matrix.goarch }})
-    runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        goos: [linux, darwin, windows]
-        goarch: [amd64, arm64]
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        with:
-          go-version: "1.27.x"
-      - run: go build -o /dev/null ./cmd/cacheblame
-        env:
-          CGO_ENABLED: "0"
-          GOOS: ${{ matrix.goos }}
-          GOARCH: ${{ matrix.goarch }}
-
   vulncheck:
     runs-on: ubuntu-latest
     steps:
@@ -120,7 +99,8 @@ jobs:
           args: check
 
   # Runs the documented `make snapshot` on a runner without cosign/syft to prove it
-  # never signs (which would write to the public Rekor log) or publishes.
+  # never signs (which would write to the public Rekor log) or publishes. It also
+  # cross-compiles every release target (linux/darwin/windows x amd64/arm64).
   snapshot:
     runs-on: ubuntu-latest
     steps:
@@ -142,7 +122,7 @@ jobs:
   # Single stable check for branch protection: matrix job names are generated.
   ci-ok:
     if: always()
-    needs: [test, test-arm64, lint, build, vulncheck, licenses, goreleaser-check, snapshot]
+    needs: [test, test-arm64, lint, vulncheck, licenses, goreleaser-check, snapshot]
     runs-on: ubuntu-latest
     steps:
       - name: All required jobs succeeded (skipped is allowed)
