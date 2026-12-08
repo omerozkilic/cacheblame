@@ -80,3 +80,22 @@ Research on 2026-12-08 (scratch module, Go 1.27.4):
   source text.
 - `NOTICE` must be reviewed whenever a compiled dependency with a `NOTICE` file is
   added.
+
+## Update (2026-12-08)
+
+The binary-size figures above came from a scratch module. Measured on the
+repository with `CGO_ENABLED=0 go build -trimpath -ldflags='-s -w'
+./cmd/cacheblame` (Go 1.27.4, linux/amd64):
+
+| Revision | Size |
+|---|---|
+| `v0.0.1` | 3,338,400 bytes (3.2 MiB) |
+| `f5f5cc1`, the last commit before `cmd/cacheblame` linked BuildKit | 4,772,000 bytes (4.6 MiB) |
+| `cff080b`, `lint` with BuildKit and patternmatcher linked | 7,225,504 bytes (6.9 MiB) |
+
+The binary grew by 3,887,104 bytes (+116 %) from `v0.0.1`. Linking BuildKit,
+patternmatcher and the `lint` command added 2,453,504 bytes (+51 %). Of the other
+1,433,600 bytes, 1,417,216 came without a new dependency from the CLI changes in
+`b4a758c` (root `--version`, replaced help command), where the number of linked
+functions roughly doubled. The decision is unchanged; the
+"about 4.6 MB" in Context and Consequences should be read as about 7 MB.
