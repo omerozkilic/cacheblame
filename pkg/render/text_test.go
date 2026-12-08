@@ -2,24 +2,20 @@ package render_test
 
 import (
 	"bytes"
-	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 
 	"github.com/omerozkilic/cacheblame/internal/testutil/golden"
-	"github.com/omerozkilic/cacheblame/internal/testutil/reportschema"
 	"github.com/omerozkilic/cacheblame/pkg/render"
 	"github.com/omerozkilic/cacheblame/pkg/report"
 )
 
-func loadFixture(t *testing.T, name string) *report.Report {
+// textFixture decodes a report fixture with loadFixture (json_test.go).
+func textFixture(t *testing.T, name string) *report.Report {
 	t.Helper()
-	data, err := os.ReadFile(filepath.Join("..", "report", "testdata", name+".json"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	return reportschema.DecodeStrict(t, data)
+	r, _ := loadFixture(t, name)
+	return r
 }
 
 func renderText(t *testing.T, r *report.Report, opt render.Options) string {
@@ -42,7 +38,7 @@ func TestTextGolden(t *testing.T) {
 		{"all-codes-color", "all-codes", render.Options{Color: true}},
 	} {
 		t.Run(tc.golden, func(t *testing.T) {
-			got := renderText(t, loadFixture(t, tc.fixture), tc.opt)
+			got := renderText(t, textFixture(t, tc.fixture), tc.opt)
 			golden.Assert(t, filepath.Join("testdata", "text", tc.golden+".golden"), []byte(got))
 		})
 	}
@@ -90,7 +86,7 @@ func TestTextPlurals(t *testing.T) {
 
 func TestTextNoColorHasNoEscapes(t *testing.T) {
 	for _, name := range []string{"clean", "all-codes"} {
-		got := renderText(t, loadFixture(t, name), render.Options{})
+		got := renderText(t, textFixture(t, name), render.Options{})
 		if strings.Contains(got, "\x1b") {
 			t.Errorf("%s: output contains an escape sequence:\n%s", name, got)
 		}
@@ -98,7 +94,7 @@ func TestTextNoColorHasNoEscapes(t *testing.T) {
 }
 
 func TestTextColorOnlySeverityAndCode(t *testing.T) {
-	got := renderText(t, loadFixture(t, "all-codes"), render.Options{Color: true})
+	got := renderText(t, textFixture(t, "all-codes"), render.Options{Color: true})
 	for _, want := range []string{
 		"all-codes.Dockerfile:4  \x1b[33mwarning\x1b[0m  \x1b[1mCB500\x1b[0m  Whole build context copied before dependency install\n",
 		"all-codes.Dockerfile:8  \x1b[36mnote\x1b[0m  \x1b[1mCB502\x1b[0m  Unpinned base image\n",
@@ -107,7 +103,7 @@ func TestTextColorOnlySeverityAndCode(t *testing.T) {
 			t.Errorf("output lacks %q:\n%s", want, got)
 		}
 	}
-	r := loadFixture(t, "all-codes")
+	r := textFixture(t, "all-codes")
 	r.Findings[0].Severity = report.SeverityError
 	r.Finalize()
 	if got := renderText(t, r, render.Options{Color: true}); !strings.Contains(got, "\x1b[31merror\x1b[0m") {
@@ -116,7 +112,7 @@ func TestTextColorOnlySeverityAndCode(t *testing.T) {
 }
 
 func TestTextCleanWithNotices(t *testing.T) {
-	r := loadFixture(t, "clean")
+	r := textFixture(t, "clean")
 	r.Notices = []report.Notice{{Kind: report.NoticeParserWarning, Message: "empty continuation line"}}
 	want := "notice: empty continuation line\n\nNo findings in Dockerfile\n"
 	if got := renderText(t, r, render.Options{}); got != want {
