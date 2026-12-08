@@ -12,17 +12,14 @@ import (
 )
 
 func newVersionCmd(info buildinfo.Info) *cobra.Command {
-	var format string
-	cmd := &cobra.Command{
+	return &cobra.Command{
 		Use:   "version",
 		Short: "Print version and build information",
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
-			return writeVersion(cmd.OutOrStdout(), info, format)
+			return writeVersion(cmd.OutOrStdout(), info, formatFlag(cmd))
 		},
 	}
-	cmd.Flags().StringVar(&format, "format", "text", "output format: text or json")
-	return cmd
 }
 
 func writeVersion(w io.Writer, info buildinfo.Info, format string) error {
@@ -35,7 +32,7 @@ func writeVersion(w io.Writer, info buildinfo.Info, format string) error {
 		enc.SetIndent("", "  ")
 		return enc.Encode(info)
 	default:
-		return fmt.Errorf("unsupported format %q (want text or json)", format)
+		return checkFormat("version", format, "text", "json")
 	}
 }
 
