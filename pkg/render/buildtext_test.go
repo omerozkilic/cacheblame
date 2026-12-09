@@ -108,14 +108,16 @@ func TestBuildTextPlurals(t *testing.T) {
 
 func TestBuildTextLossDurations(t *testing.T) {
 	for ms, want := range map[int64]string{
-		0:       "0s",
-		38920:   "39s",
-		65000:   "1m5s",
-		3602000: "1h0m2s",
+		0:       "under 1s",
+		499:     "under 1s",
+		500:     "up to 1s",
+		38920:   "up to 39s",
+		65000:   "up to 1m5s",
+		3602000: "up to 1h0m2s",
 	} {
 		r := missReport()
 		r.EstimatedLoss = &report.Loss{Duration: report.FormatDuration(ms), DurationMs: ms, Method: report.LossMethodRerunStepDurations}
-		if got, w := lastLine(renderText(t, r, render.Options{})), "re-ran 1 step in 1 stage (5); estimated loss up to "+want; got != w {
+		if got, w := lastLine(renderText(t, r, render.Options{})), "re-ran 1 step in 1 stage (5); estimated loss "+want; got != w {
 			t.Errorf("%d ms: last line = %q, want %q", ms, got, w)
 		}
 	}

@@ -9,4 +9,4 @@ Dockerfile:13  note  CB101  Upstream stage changed (likely)
   COPY --from=deps on line 13 missed because stage deps produced different files after its miss at step 7
   docs: https://github.com/omerozkilic/cacheblame/blob/main/docs/codes/CB101.md
 
-re-ran 5 steps in 2 stages (7, 8, 11, 12, 13); estimated loss up to 0s
+re-ran 5 steps in 2 stages (7, 8, 11, 12, 13); estimated loss under 1s
