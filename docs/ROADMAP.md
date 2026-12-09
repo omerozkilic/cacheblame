@@ -74,6 +74,9 @@ Scope:
 - Baseline selection rules (ARCHITECTURE §3) and baseline identity in reports.
 - First-run behaviour: lint findings + baseline recorded, never an empty report.
 - Causes CB001–CB003, CB010, CB100, CB101; consequence propagation; time-loss estimate.
+- CB900 for misses that v0.2 cannot attribute: inputs unchanged since the baseline
+  (pruned cache, recreated builder) or inputs it does not model yet (named contexts,
+  build args, base images), so a miss is never reported without a cause.
 - Redaction (`pkg/redact`) on by default for values.
 - Scenario catalog: one real-BuildKit scenario per supported code.
 
