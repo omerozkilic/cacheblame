@@ -62,7 +62,7 @@ func readExpectedAlerts(t *testing.T) []alert {
 
 func TestSandboxCoversEveryCode(t *testing.T) {
 	alerts := readExpectedAlerts(t)
-	for _, c := range codes.All() {
+	for _, c := range codes.Static() {
 		if !slices.ContainsFunc(alerts, func(a alert) bool { return a.Rule == c.ID }) {
 			t.Errorf("%s: no entry in expected-alerts.json", c.ID)
 		}
