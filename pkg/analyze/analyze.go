@@ -68,7 +68,9 @@ type causeRule interface {
 
 // causeRules are applied to every miss root in order. T23 and T24 append
 // one entry each.
-var causeRules = []causeRule{}
+var causeRules = []causeRule{
+	contextRule{},
+}
 
 // fallbackRule explains a root that no rule in causeRules explained (CB900,
 // T24). A root still unexplained adds an analysis-incomplete notice.
