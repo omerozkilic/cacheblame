@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"unicode/utf16"
@@ -139,9 +140,9 @@ func TestSARIFStructure(t *testing.T) {
 	if len(run.Results) != len(r.Findings) {
 		t.Fatalf("got %d results, want %d", len(run.Results), len(r.Findings))
 	}
-	all := codes.All()
-	if len(run.Tool.Driver.Rules) != len(all) {
-		t.Fatalf("got %d rules, want %d", len(run.Tool.Driver.Rules), len(all))
+	static := codes.Static()
+	if len(run.Tool.Driver.Rules) != len(static) {
+		t.Fatalf("got %d rules, want %d", len(run.Tool.Driver.Rules), len(static))
 	}
 	for _, res := range run.Results {
 		if res.RuleIndex < 0 || res.RuleIndex >= len(run.Tool.Driver.Rules) ||
@@ -165,6 +166,23 @@ func TestSARIFStructure(t *testing.T) {
 				}
 			}
 		}
+	}
+}
+
+// TestSARIFRulesAreStaticCodes checks that the rules are exactly the codes
+// lint can emit, so registering build-only codes leaves lint SARIF unchanged.
+func TestSARIFRulesAreStaticCodes(t *testing.T) {
+	d := decodeSARIF(t, renderSARIF(t, reportWith(), Options{}))
+	var got []string
+	for _, r := range d.Runs[0].Tool.Driver.Rules {
+		got = append(got, r.ID)
+	}
+	var want []string
+	for _, c := range codes.Static() {
+		want = append(want, c.ID)
+	}
+	if !slices.Equal(got, want) {
+		t.Errorf("SARIF rules = %q, want the static codes %q", got, want)
 	}
 }
 
@@ -293,10 +311,12 @@ func TestSARIFSemanticVersion(t *testing.T) {
 }
 
 func TestSARIFUnknownCode(t *testing.T) {
-	f := oneFinding("Dockerfile", 1, `{}`)
-	f.Code = "CB999"
-	if err := SARIF(&bytes.Buffer{}, reportWith(f), Options{}); err == nil {
-		t.Error("SARIF accepted a finding with an unregistered code")
+	for _, code := range []string{"CB999", "CB001"} {
+		f := oneFinding("Dockerfile", 1, `{}`)
+		f.Code = code
+		if err := SARIF(&bytes.Buffer{}, reportWith(f), Options{}); err == nil {
+			t.Errorf("SARIF accepted a finding with code %s, which is not a rule", code)
+		}
 	}
 }
 

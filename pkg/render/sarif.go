@@ -119,12 +119,13 @@ type (
 	}
 )
 
-// SARIF writes r as a SARIF 2.1.0 log with exactly one run. Every registered
-// code becomes a rule. opt.SourceLines supplies the source text used for the
-// end column of regions; regions in files missing from it have no end
-// column. A finding with an unregistered code is an error.
+// SARIF writes r as a SARIF 2.1.0 log with exactly one run. Every code that
+// lint can emit (codes.Static) becomes a rule, so registering build-only codes
+// does not change lint output. opt.SourceLines supplies the source text used
+// for the end column of regions; regions in files missing from it have no end
+// column. A finding whose code is not a rule is an error.
 func SARIF(w io.Writer, r *report.Report, opt Options) error {
-	all := codes.All()
+	all := codes.Static()
 	ruleIndex := make(map[string]int, len(all))
 	rules := make([]sarifRule, len(all))
 	for i, c := range all {
@@ -137,7 +138,7 @@ func SARIF(w io.Writer, r *report.Report, opt Options) error {
 	for _, f := range r.Findings {
 		idx, ok := ruleIndex[f.Code]
 		if !ok {
-			return fmt.Errorf("render SARIF: finding has unregistered code %q", f.Code)
+			return fmt.Errorf("render SARIF: finding has code %q, which lint does not emit", f.Code)
 		}
 		fp, err := fingerprint(f, seen)
 		if err != nil {
