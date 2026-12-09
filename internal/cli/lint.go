@@ -172,17 +172,8 @@ func defaultDockerfile(contextArg string) string {
 // IgnoreFileCandidates returns them). display holds the matching display
 // paths. It returns nil when none exists.
 func loadIgnore(paths, display []string) (*buildcontext.Ignore, error) {
-	for i, p := range paths {
-		data, err := os.ReadFile(filepath.FromSlash(p))
-		if errors.Is(err, fs.ErrNotExist) {
-			continue
-		}
-		if err != nil {
-			return nil, fmt.Errorf("cannot read ignore file %q: %w", display[i], pathlessError(err))
-		}
-		return buildcontext.LoadIgnore(display[i], data)
-	}
-	return nil, nil
+	ig, _, err := readIgnore(paths, display)
+	return ig, err
 }
 
 // pathlessError strips the path from file system errors, which may be

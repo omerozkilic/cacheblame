@@ -11,7 +11,22 @@ import (
 	"github.com/omerozkilic/cacheblame/pkg/report"
 )
 
-const noBaselineLine = "no baseline yet: this build was recorded and the next build of this target will be compared with it"
+const (
+	noBaselineLine  = "no baseline yet: this build was recorded and the next build of this target will be compared with it"
+	notRecordedLine = "no baseline: this build was not recorded, so the next build cannot be compared with it"
+)
+
+// firstRunLine is the headline of a first run: whether the next build will
+// be compared with this one depends on whether this one was recorded (a
+// build report without a fingerprint id was not).
+func firstRunLine(r *report.Report) string {
+	if notRecorded(r) {
+		return notRecordedLine
+	}
+	return noBaselineLine
+}
+
+func notRecorded(r *report.Report) bool { return r.Build != nil && r.Build.Fingerprint == "" }
 
 // buildText writes a build or explain report: a headline, the causes (or,
 // on a first run, the lint findings) as v0.1 finding blocks, the notices and
@@ -32,10 +47,10 @@ func buildText(w io.Writer, r *report.Report, opt Options) error {
 			head.WriteString("  " + stepLine("first cache miss", r.FirstMiss) + "\n")
 		}
 		if firstRun {
-			head.WriteString("  " + noBaselineLine + "\n")
+			head.WriteString("  " + firstRunLine(r) + "\n")
 		}
 	case firstRun:
-		head.WriteString(noBaselineLine + "\n")
+		head.WriteString(firstRunLine(r) + "\n")
 	default:
 		head.WriteString(stepLine("cache miss", r.FirstMiss))
 		head.WriteString("\n")
@@ -61,7 +76,7 @@ func buildText(w io.Writer, r *report.Report, opt Options) error {
 
 	var notices strings.Builder
 	for _, n := range r.Notices {
-		if firstRun && n.Kind == report.NoticeNoBaseline {
+		if firstRun && n.Kind == report.NoticeNoBaseline && !notRecorded(r) {
 			continue // said by the headline
 		}
 		fmt.Fprintf(&notices, "notice: %s\n", n.Message)

@@ -1,0 +1,12 @@
+cache miss at step 7 of 13 (stage deps), Dockerfile:8  COPY b.txt ./
+  compared with the previous build of this target on builder default (2026-12-08 22:41 UTC)
+
+Dockerfile:8  note  CB001  File content changed (likely)
+  COPY b.txt ./ on line 8 missed because the content of 1 file changed: b.txt
+  docs: https://github.com/omerozkilic/cacheblame/blob/main/docs/codes/CB001.md
+
+Dockerfile:13  note  CB101  Upstream stage changed (likely)
+  COPY --from=deps on line 13 missed because stage deps produced different files after its miss at step 7
+  docs: https://github.com/omerozkilic/cacheblame/blob/main/docs/codes/CB101.md
+
+re-ran 5 steps in 2 stages (7, 8, 11, 12, 13); estimated loss up to 0s

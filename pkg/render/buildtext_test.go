@@ -156,3 +156,20 @@ func TestBuildTextFailedStepDiffersFromFirstMiss(t *testing.T) {
 		t.Errorf("without failedStep, headline =\n%s\n%s\nwant\nbuild failed\n%s", head[0], head[1], want[1])
 	}
 }
+
+// TestBuildTextFirstRunNotRecorded checks that a first run whose build was
+// not recorded (--store none, an unwritable store, an unsupported context)
+// does not promise a comparison with the next build, and keeps the notice
+// that says why.
+func TestBuildTextFirstRunNotRecorded(t *testing.T) {
+	r := textFixture(t, "build-first-run")
+	r.Build.Fingerprint = ""
+	r.Notices = []report.Notice{{Kind: report.NoticeNoBaseline, Message: "the store is disabled with --store none"}}
+	got := renderText(t, r, render.Options{})
+	if head, _, _ := strings.Cut(got, "\n"); head != "no baseline: this build was not recorded, so the next build cannot be compared with it" {
+		t.Errorf("headline = %q", head)
+	}
+	if !strings.Contains(got, "notice: the store is disabled with --store none\n") {
+		t.Errorf("output lacks the no-baseline notice:\n%s", got)
+	}
+}
