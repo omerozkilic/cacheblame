@@ -93,6 +93,10 @@
       "$ref": "#/$defs/stepRef",
       "description": "The first missed step; absent when the status is hit."
     },
+    "failedStep": {
+      "$ref": "#/$defs/stepRef",
+      "description": "The step whose command failed; present only when the status is build-failed and the failing step is known. It can differ from firstMiss."
+    },
     "summary": {
       "type": "object",
       "properties": {
@@ -1087,7 +1091,7 @@
               },
               "attribute": {
                 "type": "string",
-                "description": "Known values: mode. Reserved: xattr."
+                "description": "Known values: mode, xattr."
               },
               "before": {
                 "type": "string"

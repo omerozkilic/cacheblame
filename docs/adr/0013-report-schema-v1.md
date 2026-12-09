@@ -95,7 +95,10 @@ lists the exact shapes.
   `none` or `previous-local-build`, with `cache-source` and `base-branch`
   reserved. It is never a bare string.
 - **New top-level fields:** `mode`, `build`, `trace`, `firstMiss`,
-  `consequences` and `estimatedLoss`.
+  `failedStep`, `consequences` and `estimatedLoss`. `failedStep` names the
+  step whose command failed when the status is `build-failed`. It can come
+  after `firstMiss`, because a step can miss, run and succeed before a later
+  step fails.
 - **Extended fields:**
   - `inputs` gains `target`, `platform` and `buildArgs` (names only).
   - `summary` gains `causes` and `causesBySeverity`; `bySeverity` keeps

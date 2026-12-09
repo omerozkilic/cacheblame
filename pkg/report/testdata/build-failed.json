@@ -69,6 +69,19 @@
     },
     "durationMs": 107
   },
+  "failedStep": {
+    "step": 2,
+    "of": 2,
+    "stage": "stage-0",
+    "stageStep": 2,
+    "instruction": "RUN exit 3",
+    "location": {
+      "file": "Dockerfile",
+      "line": 2,
+      "endLine": 2
+    },
+    "durationMs": 107
+  },
   "summary": {
     "findings": 0,
     "bySeverity": {

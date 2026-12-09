@@ -129,3 +129,30 @@ func TestBuildTextBaselineNotTied(t *testing.T) {
 		t.Errorf("output lacks %q:\n%s", want, got)
 	}
 }
+
+// TestBuildTextFailedStepDiffersFromFirstMiss checks that a failed build names
+// the step that failed in its headline and the first cache miss on its own
+// line when the two differ.
+func TestBuildTextFailedStepDiffersFromFirstMiss(t *testing.T) {
+	r := textFixture(t, "build-failed")
+	r.FirstMiss = &report.StepRef{
+		Step: 1, Of: 2, Stage: "stage-0", StageStep: 1, Instruction: "COPY a.txt /",
+		Location: report.Location{File: "Dockerfile", Line: 1, EndLine: 1},
+	}
+	got := renderText(t, r, render.Options{})
+	head := strings.SplitN(got, "\n", 3)
+	want := []string{
+		"build failed at step 2 of 2 (stage stage-0), Dockerfile:2  RUN exit 3",
+		"  first cache miss at step 1 of 2 (stage stage-0), Dockerfile:1  COPY a.txt /",
+	}
+	if head[0] != want[0] || head[1] != want[1] {
+		t.Errorf("headline =\n%s\n%s\nwant\n%s\n%s", head[0], head[1], want[0], want[1])
+	}
+
+	r.FailedStep = nil
+	got = renderText(t, r, render.Options{})
+	head = strings.SplitN(got, "\n", 3)
+	if head[0] != "build failed" || head[1] != want[1] {
+		t.Errorf("without failedStep, headline =\n%s\n%s\nwant\nbuild failed\n%s", head[0], head[1], want[1])
+	}
+}
