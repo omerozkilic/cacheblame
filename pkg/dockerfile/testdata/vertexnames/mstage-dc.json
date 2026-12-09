@@ -1,0 +1,21 @@
+{
+ "dockerfile": "steps-mstage.Dockerfile",
+ "target": "",
+ "platform": "",
+ "buildArgs": {
+  "CB_ARG": "synthetic-1"
+ },
+ "namedContexts": [],
+ "names": [
+  "[base 2/4] WORKDIR /app",
+  "[base 3/4] COPY a.txt ./",
+  "[base 4/4] RUN cat a.txt > a.out",
+  "[deps 1/4] FROM docker.io/library/busybox:1.37@sha256:a7dbc319b1438115a207e11930dc4bb3e643dcb3ec0bdd694bb36cd8fad289ec",
+  "[deps 2/4] WORKDIR /deps",
+  "[deps 3/4] COPY b.txt ./",
+  "[deps 4/4] RUN wc -c b.txt > b.out",
+  "[final 1/3] COPY --from=deps /deps/b.out ./",
+  "[final 2/3] COPY c.txt ./",
+  "[final 3/3] RUN echo \"synthetic-1\" | wc -c > arg.len && cat c.txt"
+ ]
+}
