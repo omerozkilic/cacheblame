@@ -114,6 +114,11 @@ func TestRunCustomFrontendNotice(t *testing.T) {
 		{"docker/dockerfile:1.4", false},
 		{"docker/dockerfile:1.7.1", false},
 		{"docker/dockerfile:1.7@sha256:" + "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef", false},
+		{"docker/dockerfile@sha256:" + "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef", false},
+		{"docker.io/docker/dockerfile:1", false},
+		{"docker.io/docker/dockerfile@sha256:" + "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef", false},
+		{"docker/dockerfile@sha256:0123", true},
+		{"docker/dockerfile", true},
 	}
 	for _, tt := range tests {
 		r := run(t, newInput(t, "# syntax="+tt.syntax+"\nFROM scratch\n", fstest.MapFS{}))
