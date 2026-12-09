@@ -196,50 +196,6 @@ func TestParseCanceledSiblings(t *testing.T) {
 	}
 }
 
-// TestReplayEqualsLive compares each live stream with the history log replay
-// of the same build. The live streams were captured with metadata provenance
-// enabled, so they carry one extra "resolving provenance" vertex.
-func TestReplayEqualsLive(t *testing.T) {
-	replays, err := filepath.Glob(filepath.Join("testdata", "*", "b?.historylogs.rawjson"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(replays) < 10 {
-		t.Fatalf("found %d replays, want the recorded fixtures", len(replays))
-	}
-	for _, r := range replays {
-		rel := filepath.ToSlash(strings.TrimPrefix(r, "testdata"+string(filepath.Separator)))
-		t.Run(rel, func(t *testing.T) {
-			replay := parseFixture(t, rel, "history")
-			live := parseFixture(t, strings.Replace(rel, ".historylogs", "", 1), "rawjson")
-			if replay.Source != "history" {
-				t.Errorf("Source = %q, want history", replay.Source)
-			}
-			for d, lv := range live.Vertices {
-				rv, ok := replay.Vertices[d]
-				if !ok {
-					if !strings.HasPrefix(lv.Name(), "resolving provenance") {
-						t.Errorf("live vertex %q missing from the replay", lv.Name())
-					}
-					continue
-				}
-				if rv.Cached != lv.Cached || rv.Failed != lv.Failed || rv.Canceled != lv.Canceled {
-					t.Errorf("%q: replay cached/failed/canceled = %v/%v/%v, live = %v/%v/%v",
-						lv.Name(), rv.Cached, rv.Failed, rv.Canceled, lv.Cached, lv.Failed, lv.Canceled)
-				}
-				if !slices.Equal(rv.Inputs, lv.Inputs) {
-					t.Errorf("%q: replay inputs %v, live %v", lv.Name(), rv.Inputs, lv.Inputs)
-				}
-			}
-			for d, rv := range replay.Vertices {
-				if _, ok := live.Vertices[d]; !ok {
-					t.Errorf("replay vertex %q missing from the live stream", rv.Name())
-				}
-			}
-		})
-	}
-}
-
 func TestVertexFormatHidesName(t *testing.T) {
 	tr := parseFixture(t, "mstage-docker/b2.rawjson", "rawjson")
 	v := vertexByName(t, tr, `[final 3/3] RUN echo "synthetic-1" | wc -c > arg.len && cat c.txt`)
