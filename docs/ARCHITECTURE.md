@@ -59,7 +59,7 @@ under `cmd/` and `integrations/`. The core never imports a frontend (ADR-0010).
 | Package | Responsibility |
 |---|---|
 | `pkg/dockerfile` | Parse Dockerfiles with BuildKit's parser (`github.com/moby/buildkit/frontend/dockerfile/parser` and `instructions`); resolve stages, ARG scoping, `COPY --from`. A `# syntax=` directive selects a frontend image whose version may differ from the vendored parser; cacheblame records the directive and warns when it cannot guarantee identical parsing. |
-| `pkg/buildcontext` | Locate and load the ignore file exactly as BuildKit does, walk the build context honouring it (`github.com/moby/patternmatcher`); hash files in parallel; cache hashes by (path, size, mtime, inode) to avoid rehashing unchanged files. |
+| `pkg/buildcontext` | Locate and load the ignore file exactly as BuildKit does, walk the build context honouring it (`github.com/moby/patternmatcher`); hash files in parallel; cache hashes by (size, mtime, ctime, inode, device, mode) to avoid rehashing unchanged files (ADR-0016). |
 | `pkg/fingerprint` | Build and (de)serialise the versioned fingerprint (§4). |
 | `pkg/trace` | Turn build events into a `BuildTrace`: ordered steps with `cached`, duration, digest, errors, cache-import status. Two sources (§3). |
 | `pkg/analyze` | Find the first miss; diff fingerprints; classify causes (§5); detect cache-import failures; propagate consequences; estimate loss. |
@@ -72,7 +72,8 @@ under `cmd/` and `integrations/`. The core never imports a frontend (ADR-0010).
 | `pkg/report` | The public report model and JSON schema (§6). |
 | `pkg/render` | Text (colour, TTY-aware), JSON, SARIF 2.1.0, Markdown, GitHub job summary. |
 | `pkg/store` | Fingerprint storage backends: local directory, GitHub Actions artifact/cache, OCI registry artifact. |
-| `pkg/redact` | Masking of values and paths (§8). |
+| `pkg/redact` | Masking of values, credentials and paths (§8, ADR-0019). |
+| `pkg/buildx` | buildx flag table and argument parsing for the `build` wrapper (no process execution; that lives in `internal/`). |
 | `cmd/cacheblame` | CLI built with cobra (ADR-0008). |
 | `integrations/github-action` | Composite action: run, upload summary, PR comment, store fingerprint. |
 | `integrations/gitlab` | CI template. |
@@ -99,18 +100,24 @@ Two event sources produce the same `BuildTrace` model:
 
 | Source | When | Strengths | Weaknesses |
 |---|---|---|---|
-| `--progress=rawjson` stream | `cacheblame build` | Available in every buildx version that supports `rawjson`; live; includes cache-import vertices and errors | Requires wrapping the build command |
-| BuildKit build history (`buildx history`, control API) | `cacheblame explain` | Zero changes to the build command; post-hoc | Requires history support in the builder; retention is limited |
+| `--progress=rawjson` stream | `cacheblame build` | Live; includes cache-import vertices, errors and client-side warnings (buildx ≥ v0.13.0) | Requires wrapping the build command; no source locations |
+| BuildKit build history (`buildx history`) | `cacheblame explain`, and mapping for `build` | Zero changes to the build command; `history logs` replays the stream; provenance maps vertices to source lines (buildx ≥ v0.21.0) | Kept only within the newest 50 records or 48 h per builder; context path known only on the building machine |
 
 Mapping a BuildKit vertex to a Dockerfile instruction must not rely on parsing the
 vertex name (`[stage 4/12] COPY …`) alone. The `rawjson` stream carries vertex
-names, digests and cached status but **no source locations**. Source locations
-come from the LLB definition (available in build history/provenance) or from
-converting the Dockerfile locally with BuildKit's `dockerfile2llb` and matching
-vertex digests. The wrapper therefore pairs the stream with a local conversion;
-`explain` uses the history record. The vertex name is a last-resort fallback. **Which
-source is more reliable for each builder/driver combination is a research task at
-the start of v0.2**, recorded as an ADR.
+names, digests and cached status but **no source locations**, and vertex names
+contain expanded build-arg values. The v0.2 research
+([ADR-0015](adr/0015-build-trace-sources-and-vertex-mapping.md)) settled the
+approach:
+
+- **Mapping.** Source locations come from the provenance stored with the build
+  history record (`digestMapping`). It maps every step with the built-in
+  frontend. When it is unavailable (a `# syntax=` gateway frontend, a failed
+  build), cacheblame matches vertex names against its own Dockerfile model,
+  with confidence `possible`. A local `dockerfile2llb` conversion is not used.
+- **First miss.** The stream is not in dependency order. The first miss is a
+  graph root: a non-cached step whose inputs are all cached or are sources.
+  Every root is reported.
 
 ### The baseline
 
@@ -202,14 +209,26 @@ independently of the report schema.
 
 Design notes:
 
-- File entries are stored only for paths a `COPY`/`ADD` step actually reads, keyed
-  by a Merkle tree so large contexts diff quickly and store compactly.
-- Modification time is ignored, matching BuildKit's checksum behaviour; mode bits
-  and uid/gid are recorded (`--chown`/`--chmod` effects are applied before hashing). Exact parity with BuildKit's content hashing is validated by the
-  scenario catalog, not assumed.
-- Values (build args, env) are stored as digests, never in plain text (§8).
-- Fingerprints are small enough (target: < 1 MB for 50k-file contexts) to store as
-  CI artifacts.
+The sketch above shows the concepts. The v1 format
+([ADR-0016](adr/0016-build-context-fingerprinting.md),
+[ADR-0018](adr/0018-fingerprint-format-and-local-store.md),
+[v0.2 design §4](plans/v0.2-design.md#4-fingerprint-format-v1-and-the-local-store))
+differs in the following ways:
+
+- **Context table.** One table per fingerprint, built after `.dockerignore`,
+  holds every context path, grouped by directory, with a Merkle root. Each
+  `COPY`/`ADD` step stores a selector and a selection digest instead of a file
+  list.
+- **Metadata.** Modification times and uid/gid are **not** recorded: BuildKit's
+  checksum ignores them, and the client zeroes ownership. The 12-bit mode is
+  recorded. `--chown`/`--chmod` are **not** applied before hashing, because
+  BuildKit hashes source metadata regardless. Directory-mode and xattr changes
+  only miss on a fresh sync and are reported with confidence `possible`. Parity
+  with BuildKit is validated by the scenario catalog, not assumed.
+- **Digests.** Values and file digests are stored as keyed HMAC-SHA256 digests,
+  never in plain text (§8). Per-file hashes are truncated to 64 bits.
+- **Size.** The document is gzip-compressed JSON, about 1 MB for a 50k-file
+  context, small enough to store as a CI artifact.
 
 ## 5. Cause codes
 
@@ -240,22 +259,33 @@ is defined in [ADR-0013](adr/0013-report-schema-v1.md) and the
 {
   "kind": "cacheblame.report",
   "schemaVersion": 1,
+  "tool": { "name": "cacheblame", "version": "v0.2.0" },
+  "command": "build",
   "status": "miss",
-  "firstMiss": { "stage": "build", "step": 7, "of": 12, "instruction": "COPY . /app",
-                 "location": { "file": "Dockerfile", "line": 14 } },
+  "mode": "simple",
+  "baseline": { "kind": "previous-local-build", "tiedBy": "same-builder" },
+  "firstMiss": { "stage": "build", "step": 7, "of": 12, "stageStep": 7, "instruction": "COPY . /app",
+                 "location": { "file": "Dockerfile", "line": 14, "endLine": 14 } },
   "causes": [{
     "code": "CB010",
+    "title": "Likely-ignorable path in the build context",
+    "severity": "note",
     "confidence": "likely",
-    "summary": "coverage/ is part of the build context",
-    "evidence": { "paths": ["coverage/report.html"] },
-    "introducedBy": { "commit": "a1b2c3d", "pullRequest": 482 },
-    "fix": { "kind": "dockerignore-append", "file": ".dockerignore", "lines": ["coverage/"] },
+    "step": 7,
+    "summary": "COPY . /app on line 14 missed because coverage changed; coverage is not excluded by .dockerignore",
+    "location": { "file": "Dockerfile", "line": 14, "endLine": 14 },
+    "evidence": { "path": "coverage", "class": "cache", "changedPaths": ["coverage/report.html"], "changedTotal": 1 },
+    "fix": { "kind": "dockerignore-append", "safe": true, "description": "Add \"coverage\" to .dockerignore",
+             "file": ".dockerignore", "lines": ["coverage"] },
     "docs": "https://github.com/omerozkilic/cacheblame/blob/main/docs/codes/CB010.md"
   }],
   "consequences": { "rerunSteps": [8, 9, 10, 11, 12] },
-  "estimatedLoss": { "duration": "PT6M40S", "cost": { "amount": 0.21, "currency": "USD" } }
+  "estimatedLoss": { "duration": "PT6M40S", "durationMs": 400000, "method": "rerun-step-durations" },
+  "findings": []
 }
 ```
+
+Later releases add `introducedBy` (blame, v0.3) and `estimatedLoss.cost` (v0.3).
 
 Contract rules:
 
@@ -334,7 +364,7 @@ any BuildKit release. Mitigations:
 |---|---|
 | Build secrets (`--secret`, `RUN --mount=type=secret`) | Not part of cache keys; cacheblame never reads secret mounts. |
 | Build-arg and env values | Stored only as digests; never printed. Reports name the argument and say "value changed". BuildKit build history records arg values in plain text; `explain` digests them immediately in memory. |
-| Low-entropy values and digest guessing | Keyed hashing (HMAC-SHA256) when a key is provided via environment variable in CI. When no key is available (e.g. fork PRs, which receive no secrets), privacy wins: arg digests are not written to artifacts readable by the PR, and `predict` reports arg changes as "not evaluated" rather than storing guessable digests. |
+| Low-entropy values and digest guessing | Keyed hashing (HMAC-SHA256) for every persisted digest (ADR-0019): locally with a random per-store key, in CI with a key provided via environment variable. When no key is available (e.g. fork PRs, which receive no secrets), privacy wins: arg digests are not written to artifacts readable by the PR, and `predict` reports arg changes as "not evaluated" rather than storing guessable digests. |
 | Values that look like credentials | Detected by pattern (tokens, keys, URLs with userinfo) and always redacted, even locally. |
 | File paths in public PR comments | `--redact auto` masks paths outside the repository and home-directory prefixes; on public repositories PR comments show repository-relative paths only. |
 | Debug port | Must be bound to `127.0.0.1`/a Unix socket. The same listener exposes `pprof`, traces and a GC trigger; cacheblame warns loudly if it detects a non-loopback `--debugaddr`. |

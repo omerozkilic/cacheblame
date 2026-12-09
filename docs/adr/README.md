@@ -21,5 +21,10 @@ the old one.
 | [0012](0012-dockerfile-and-ignore-file-parsing-dependencies.md) | Dockerfile and ignore-file parsing dependencies | Accepted |
 | [0013](0013-report-schema-v1.md) | Report schema v1 | Accepted |
 | [0014](0014-cli-conventions.md) | CLI conventions | Accepted |
+| [0015](0015-build-trace-sources-and-vertex-mapping.md) | Build trace sources and vertex mapping | Accepted |
+| [0016](0016-build-context-fingerprinting.md) | Build-context fingerprinting and parity with BuildKit | Accepted |
+| [0017](0017-cli-conventions-for-build-and-explain.md) | CLI conventions for build and explain | Accepted |
+| [0018](0018-fingerprint-format-and-local-store.md) | Fingerprint format v1 and local store | Accepted |
+| [0019](0019-redaction-and-keyed-digests.md) | Redaction and keyed digests | Accepted |
 
 Template for new records: [`template.md`](template.md).
