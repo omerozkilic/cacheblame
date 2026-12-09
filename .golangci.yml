@@ -26,6 +26,38 @@ linters:
               desc: "pkg/ must stay frontend-free (ADR-0010)"
             - pkg: github.com/omerozkilic/cacheblame/integrations
               desc: "pkg/ must stay frontend-free (ADR-0010)"
+            # internal/testutil is the only internal package pkg/ tests may use.
+            - pkg: github.com/omerozkilic/cacheblame/internal/buildinfo
+              desc: "pkg/ must not depend on internal/ except internal/testutil (ADR-0010)"
+            - pkg: github.com/omerozkilic/cacheblame/internal/buildxexec
+              desc: "pkg/ must not depend on internal/ except internal/testutil (ADR-0010)"
+            - pkg: github.com/omerozkilic/cacheblame/internal/gitsource
+              desc: "pkg/ must not depend on internal/ except internal/testutil (ADR-0010)"
+            - pkg: github.com/omerozkilic/cacheblame/internal/scenario
+              desc: "pkg/ must not depend on internal/ except internal/testutil (ADR-0010)"
+            - pkg: os/exec
+              desc: "pkg/ never runs processes; use internal/buildxexec (ADR-0010, ADR-0017)"
+            - pkg: os/signal
+              desc: "pkg/ never handles signals; use internal/buildxexec (ADR-0010, ADR-0017)"
+        # v0.2 adds no Go modules (D29); Docker and BuildKit clients stay out.
+        no-docker-clients:
+          files:
+            - "**/*.go"
+          deny:
+            - pkg: github.com/moby/buildkit/client
+              desc: "shell out to docker buildx instead (ADR-0017, D29)"
+            - pkg: github.com/moby/buildkit/frontend/dockerfile/dockerfile2llb
+              desc: "map vertices with provenance or the Dockerfile model (ADR-0015, D3)"
+            - pkg: github.com/moby/buildkit/util/progress
+              desc: "render progress with pkg/render (ADR-0017, D25)"
+            - pkg: github.com/docker/docker
+              desc: "shell out to docker buildx instead (ADR-0017, D29)"
+            - pkg: github.com/moby/moby
+              desc: "shell out to docker buildx instead (ADR-0017, D29)"
+            - pkg: golang.org/x/sys
+              desc: "use the standard syscall package; no new modules in v0.2 (D29)"
+            - pkg: golang.org/x/term
+              desc: "no new modules in v0.2 (D29)"
   exclusions:
     rules:
       # Tests read and write fixed golden files under testdata/.
