@@ -1,0 +1,13 @@
+{
+  "kind": "cacheblame.fingerprint",
+  "schemaVersion": 1,
+  "id": "20261208T102001Z-b71e04d2",
+  "futureField": { "nested": [1, 2, 3] },
+  "tool": { "name": "cacheblame", "version": "v0.2.9", "channel": "nightly" },
+  "context": {
+    "root": "hmac:5555555555555555555555555555555555555555555555555555555555555555",
+    "hash": "sha256-64",
+    "count": 2,
+    "dirs": { "": { "m": 0, "later": true, "f": [["a.txt", 420, 1, "0011223344556677"], ["b.txt", 420, 2, "8899aabbccddeeff", "1a2b3c4d5e6f7081", { "future": 1 }]] } }
+  }
+}
