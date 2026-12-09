@@ -180,3 +180,86 @@ func TestExitCodeConstants(t *testing.T) {
 		}
 	}
 }
+
+func cause(code string, sev report.Severity, step int) report.Cause {
+	return report.Cause{Finding: finding(code, sev), Step: step}
+}
+
+func buildReport(status report.Status, cs ...report.Cause) *report.Report {
+	r := report.New("build", report.Tool{Name: "cacheblame", Version: "test"})
+	r.Mode = report.ModeSimple
+	r.Causes = append(r.Causes, cs...)
+	r.Finalize()
+	r.Status = status
+	return r
+}
+
+func TestExitCodeCauses(t *testing.T) {
+	tests := []struct {
+		name   string
+		report *report.Report
+		policy []string
+		want   int
+	}{
+		{"warning cause violates severity", buildReport(report.StatusMiss, cause("CB001", report.SeverityWarning, 3)),
+			[]string{"severity:warning"}, policy.ExitPolicy},
+		{"code matches cause", buildReport(report.StatusMiss, cause("CB001", report.SeverityNote, 3)),
+			[]string{"code:CB001"}, policy.ExitPolicy},
+		{"unknown matches CB900 cause", buildReport(report.StatusMiss, cause("CB900", report.SeverityWarning, 2)),
+			[]string{"unknown"}, policy.ExitUnknown},
+		{"violating cause beats unknown", buildReport(report.StatusMiss,
+			cause("CB900", report.SeverityWarning, 2), cause("CB002", report.SeverityWarning, 4)),
+			[]string{"unknown", "code:CB002"}, policy.ExitPolicy},
+		{"build failed beats violating cause", buildReport(report.StatusBuildFailed, cause("CB001", report.SeverityWarning, 3)),
+			[]string{"any"}, policy.ExitBuildFailed},
+		{"no fail-on", buildReport(report.StatusMiss,
+			cause("CB900", report.SeverityWarning, 2), cause("CB001", report.SeverityError, 3)),
+			nil, policy.ExitOK},
+		{"cause below threshold", buildReport(report.StatusMiss, cause("CB001", report.SeverityNote, 3)),
+			[]string{"severity:warning"}, policy.ExitOK},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := policy.ExitCode(tt.report, mustParse(t, tt.policy...)); got != tt.want {
+				t.Errorf("ExitCode = %d, want %d", got, tt.want)
+			}
+		})
+	}
+	// Findings and causes are evaluated together: a CB900 cause plus a
+	// violating lint finding still exits with the policy code.
+	r := buildReport(report.StatusMiss, cause("CB900", report.SeverityWarning, 2))
+	r.Findings = append(r.Findings, finding("CB502", report.SeverityWarning))
+	if got := policy.ExitCode(r, mustParse(t, "unknown", "code:CB502")); got != policy.ExitPolicy {
+		t.Errorf("finding with CB900 cause: ExitCode = %d, want %d", got, policy.ExitPolicy)
+	}
+}
+
+func TestLintExitCodesUnchanged(t *testing.T) {
+	// v0.1 lint reports carry no Mode and no causes; the table in
+	// TestExitCode is the v0.1 contract. Re-check its lint rows with a
+	// report produced exactly as lint produces it.
+	r := report.New("lint", report.Tool{Name: "cacheblame", Version: "test"})
+	r.Findings = append(r.Findings, finding("CB502", report.SeverityWarning), finding("CB010", report.SeverityNote))
+	r.Finalize()
+	if r.Causes != nil {
+		t.Fatalf("lint report Causes = %v, want nil", r.Causes)
+	}
+	tests := []struct {
+		policy []string
+		want   int
+	}{
+		{nil, policy.ExitOK},
+		{[]string{"never"}, policy.ExitOK},
+		{[]string{"any"}, policy.ExitPolicy},
+		{[]string{"severity:warning"}, policy.ExitPolicy},
+		{[]string{"severity:error"}, policy.ExitOK},
+		{[]string{"code:CB010"}, policy.ExitPolicy},
+		{[]string{"code:CB500"}, policy.ExitOK},
+		{[]string{"unknown"}, policy.ExitOK},
+	}
+	for _, tt := range tests {
+		if got := policy.ExitCode(r, mustParse(t, tt.policy...)); got != tt.want {
+			t.Errorf("lint %q: ExitCode = %d, want %d", tt.policy, got, tt.want)
+		}
+	}
+}
