@@ -1,0 +1,9 @@
+Name:          cb-builder
+Driver:        docker-container
+Last Activity: 2026-12-09 09:50:08 +0000 UTC
+
+Nodes:
+Name:                  cb-builder0
+Endpoint:              tcp://docker.invalid:2376
+Status:                stopped
+BuildKit daemon flags: --allow-insecure-entitlement=network.host
