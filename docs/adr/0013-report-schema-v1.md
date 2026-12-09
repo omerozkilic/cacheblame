@@ -79,3 +79,30 @@ an observed miss.
   changed since the report, so agents apply one fix, then re-run.
 - GitHub Pages must be enabled for the repository before the schema URL resolves.
 - `go.mod` gains a test-only requirement.
+
+## Update (2026-12-09)
+
+v0.2 adds the `build` and `explain` reports within `schemaVersion: 1`, as
+additive fields. All of them are optional in the schema. Decision IDs refer to
+the [v0.2 design](../plans/v0.2-design.md#6-report-contract-additions), which
+lists the exact shapes.
+
+- **Causes** (D16): `causes[]` items reuse the `finding` definition and add a
+  required `step`. Severity, fix, policy and documentation therefore work
+  unchanged. `policy.ExitCode` evaluates findings and causes alike. `build` and
+  `explain` emit no SARIF in v0.2.
+- **Baseline** (D17): `baseline` is an object with a required `kind`, one of
+  `none` or `previous-local-build`, with `cache-source` and `base-branch`
+  reserved. It is never a bare string.
+- **New top-level fields:** `mode`, `build`, `trace`, `firstMiss`,
+  `consequences` and `estimatedLoss`.
+- **Extended fields:**
+  - `inputs` gains `target`, `platform` and `buildArgs` (names only).
+  - `summary` gains `causes` and `causesBySeverity`; `bySeverity` keeps
+    counting findings only.
+  - `status` gains `hit`.
+  - New notice kinds are added.
+- **Durations** are ISO 8601 whole seconds with an integer `…Ms` twin.
+- **Schema structure:** no `additionalProperties: false` is introduced. The new
+  `allOf` branches constrain only codes never emitted before. Every v0.1 report
+  still validates.
