@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `lint` no longer reports a `custom-frontend` notice when the `# syntax=` directive
+  selects the official frontend by digest alone (`docker/dockerfile@sha256:…`) or
+  with a `docker.io/` prefix.
 - The binary is about 1.5 MB smaller: `--version` no longer goes through a cobra
   template, which kept unused methods in the binary.
 

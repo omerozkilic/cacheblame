@@ -46,8 +46,9 @@ var rules = []Rule{
 }
 
 // knownFrontend matches syntax directives that select the official
-// Dockerfile frontend, whose parser cacheblame embeds.
-var knownFrontend = regexp.MustCompile(`^docker/dockerfile:1(\.[0-9]+){0,2}(@sha256:[a-f0-9]{64})?$`)
+// Dockerfile frontend, whose parser cacheblame embeds: a 1.x tag, a 1.x tag
+// with a digest, or a digest alone, optionally prefixed with docker.io/.
+var knownFrontend = regexp.MustCompile(`^(docker\.io/)?docker/dockerfile(:1(\.[0-9]+){0,2}(@sha256:[a-f0-9]{64})?|@sha256:[a-f0-9]{64})$`)
 
 // Run lints in and returns the finalized "lint" report. It returns ctx.Err()
 // when ctx is cancelled before a rule runs.
