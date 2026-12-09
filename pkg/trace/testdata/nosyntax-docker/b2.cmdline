@@ -1,0 +1,1 @@
+docker buildx build --builder default --progress=rawjson --metadata-file meta.json --build-arg CB_ARG=synthetic-1 -o type=cacheonly ctx/nosyntax-docker

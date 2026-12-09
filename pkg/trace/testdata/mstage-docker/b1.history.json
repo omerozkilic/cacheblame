@@ -1,0 +1,36 @@
+{
+  "Name": "mstage-docker",
+  "Ref": "s9bzj4kiwe6cxd420kr2so5bn",
+  "Context": "ctx/mstage-docker",
+  "Dockerfile": "Dockerfile",
+  "StartedAt": "2026-12-08T22:41:19.229144352Z",
+  "CompletedAt": "2026-12-08T22:41:19.648359776Z",
+  "Duration": 419215424,
+  "Status": "completed",
+  "NumCompletedSteps": 14,
+  "NumTotalSteps": 14,
+  "NumCachedSteps": 2,
+  "BuildArgs": [
+    {
+      "Name": "CB_ARG",
+      "Value": "synthetic-1"
+    }
+  ],
+  "Config": {
+    "ImageResolveMode": "local"
+  },
+  "Materials": [
+    {
+      "URI": "pkg:docker/busybox@1.37?platform=linux%2Famd64",
+      "Digests": [
+        "sha256:a7dbc319b1438115a207e11930dc4bb3e643dcb3ec0bdd694bb36cd8fad289ec"
+      ]
+    }
+  ],
+  "Attachments": [
+    {
+      "Digest": "sha256:dc96060d615e02830964d8e5b4e83a5e5e4f2a2a1f3bac87c956d0895f6b9603",
+      "Type": "https://slsa.dev/provenance/v1"
+    }
+  ]
+}

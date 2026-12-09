@@ -1,0 +1,1 @@
+docker buildx build --builder cb-fresh --progress=rawjson --build-arg CB_ARG=synthetic-1 -o type=cacheonly --build-context busybox:1.37=docker-image://localhost:5000/cb/busybox:1.37 --cache-from type=registry,ref=localhost:5000/cb/cache:nope ctx/cacheimport

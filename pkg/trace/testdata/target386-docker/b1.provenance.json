@@ -1,0 +1,487 @@
+{
+  "buildDefinition": {
+    "buildType": "https://github.com/moby/buildkit/blob/master/docs/attestations/slsa-definitions.md",
+    "resolvedDependencies": [
+      {
+        "uri": "pkg:docker/busybox@1.37?platform=linux%2F386",
+        "digest": {
+          "sha256": "a7dbc319b1438115a207e11930dc4bb3e643dcb3ec0bdd694bb36cd8fad289ec"
+        }
+      }
+    ],
+    "externalParameters": {
+      "configSource": {
+        "path": "Dockerfile"
+      },
+      "request": {
+        "frontend": "dockerfile.v0",
+        "args": {
+          "build-arg:CB_ARG": "synthetic-1",
+          "target": "deps"
+        },
+        "locals": [
+          {
+            "name": "context"
+          },
+          {
+            "name": "dockerfile"
+          }
+        ],
+        "root": {
+          "configSource": {
+            "path": "Dockerfile"
+          },
+          "request": {
+            "args": {
+              "build-arg:CB_ARG": "synthetic-1",
+              "target": "deps"
+            }
+          }
+        },
+        "compatibilityVersion": 30
+      }
+    },
+    "internalParameters": {
+      "buildConfig": {
+        "digestMapping": {
+          "sha256:3a94adb802968e27eca40f35a86f69924f6b5c48f0724c88ab1f55f28cb85bac": "step0",
+          "sha256:3cc68bdcedf90a5e7d8f2f6c14285f3d67bb3bf2962f2b6bd2f133409fd9e41a": "step4",
+          "sha256:8c7d2fe81b6ab1546d89410cbd17aa22bee0b2499a0bd54a0c3fba5f75b4fc57": "step1",
+          "sha256:bee9f6e4153b0932c3a464db6f901f283515b09300920ffcf47017b50c4f338c": "step3",
+          "sha256:ed18f7ceb40da3ce6379e0efba6109412324fa2c03dbfd32cc4dd1df553a797e": "step2",
+          "sha256:fbf297f1c4b74277a88de8e81f488a46a08da058786184c352c3aa31b36774c0": "step5"
+        },
+        "llbDefinition": [
+          {
+            "id": "step0",
+            "op": {
+              "Op": {
+                "source": {
+                  "attrs": {
+                    "image.resolvemode": "local"
+                  },
+                  "identifier": "docker-image://docker.io/library/busybox:1.37@sha256:a7dbc319b1438115a207e11930dc4bb3e643dcb3ec0bdd694bb36cd8fad289ec"
+                }
+              },
+              "constraints": {},
+              "platform": {
+                "Architecture": "386",
+                "OS": "linux"
+              }
+            }
+          },
+          {
+            "id": "step1",
+            "inputs": [
+              "step0:0"
+            ],
+            "op": {
+              "Op": {
+                "file": {
+                  "actions": [
+                    {
+                      "Action": {
+                        "mkdir": {
+                          "makeParents": true,
+                          "mode": 493,
+                          "path": "/deps",
+                          "timestamp": -1
+                        }
+                      },
+                      "input": 0,
+                      "output": 0,
+                      "secondaryInput": -1
+                    }
+                  ]
+                }
+              },
+              "constraints": {}
+            }
+          },
+          {
+            "id": "step2",
+            "op": {
+              "Op": {
+                "source": {
+                  "attrs": {
+                    "local.excludepatterns": "[\"node_modules\"]",
+                    "local.followpaths": "[\"b.txt\"]",
+                    "local.sharedkeyhint": "context"
+                  },
+                  "identifier": "local://context"
+                }
+              },
+              "constraints": {}
+            }
+          },
+          {
+            "id": "step3",
+            "inputs": [
+              "step1:0",
+              "step2:0"
+            ],
+            "op": {
+              "Op": {
+                "file": {
+                  "actions": [
+                    {
+                      "Action": {
+                        "copy": {
+                          "allowEmptyWildcard": true,
+                          "allowWildcard": true,
+                          "createDestPath": true,
+                          "dest": "/deps/",
+                          "dirCopyContents": true,
+                          "followSymlink": true,
+                          "mode": -1,
+                          "src": "/b.txt",
+                          "timestamp": -1
+                        }
+                      },
+                      "input": 0,
+                      "output": 0,
+                      "secondaryInput": 1
+                    }
+                  ]
+                }
+              },
+              "constraints": {}
+            }
+          },
+          {
+            "id": "step4",
+            "inputs": [
+              "step3:0"
+            ],
+            "op": {
+              "Op": {
+                "exec": {
+                  "meta": {
+                    "args": [
+                      "/bin/sh",
+                      "-c",
+                      "wc -c b.txt \u003e b.out"
+                    ],
+                    "cwd": "/deps",
+                    "env": [
+                      "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+                    ],
+                    "removeMountStubsRecursive": true
+                  },
+                  "mounts": [
+                    {
+                      "dest": "/"
+                    }
+                  ]
+                }
+              },
+              "constraints": {},
+              "platform": {
+                "Architecture": "386",
+                "OS": "linux"
+              }
+            }
+          },
+          {
+            "id": "step5",
+            "inputs": [
+              "step4:0"
+            ],
+            "op": {
+              "Op": {}
+            }
+          }
+        ]
+      },
+      "builderPlatform": "linux/amd64",
+      "dockerfileVersion": "1.28.0",
+      "targetPlatform": "linux/386"
+    }
+  },
+  "runDetails": {
+    "builder": {
+      "id": ""
+    },
+    "metadata": {
+      "invocationId": "zl10uw9l823rifwhtzxsgzd1s",
+      "startedOn": "2026-12-08T22:43:21.762531132Z",
+      "finishedOn": "2026-12-08T22:43:23.130933851Z",
+      "buildkit_metadata": {
+        "source": {
+          "locations": {
+            "step0": {
+              "locations": [
+                {
+                  "ranges": [
+                    {
+                      "start": {
+                        "line": 6
+                      },
+                      "end": {
+                        "line": 6
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            "step1": {
+              "locations": [
+                {
+                  "ranges": [
+                    {
+                      "start": {
+                        "line": 7
+                      },
+                      "end": {
+                        "line": 7
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            "step2": {},
+            "step3": {
+              "locations": [
+                {
+                  "ranges": [
+                    {
+                      "start": {
+                        "line": 8
+                      },
+                      "end": {
+                        "line": 8
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            "step4": {
+              "locations": [
+                {
+                  "ranges": [
+                    {
+                      "start": {
+                        "line": 9
+                      },
+                      "end": {
+                        "line": 9
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          "infos": [
+            {
+              "filename": "Dockerfile",
+              "language": "Dockerfile",
+              "data": "RlJPTSBidXN5Ym94OjEuMzcgQVMgYmFzZQpXT1JLRElSIC9hcHAKQ09QWSBhLnR4dCAuLwpSVU4gY2F0IGEudHh0ID4gYS5vdXQKCkZST00gYnVzeWJveDoxLjM3IEFTIGRlcHMKV09SS0RJUiAvZGVwcwpDT1BZIGIudHh0IC4vClJVTiB3YyAtYyBiLnR4dCA+IGIub3V0CgpGUk9NIGJhc2UgQVMgZmluYWwKQVJHIENCX0FSRz1zeW50aGV0aWMtZGVmYXVsdApDT1BZIC0tZnJvbT1kZXBzIC9kZXBzL2Iub3V0IC4vCkNPUFkgYy50eHQgLi8KUlVOIGVjaG8gIiRDQl9BUkciIHwgd2MgLWMgPiBhcmcubGVuICYmIGNhdCBjLnR4dAo=",
+              "llbDefinition": [
+                {
+                  "id": "step0",
+                  "op": {
+                    "Op": {
+                      "source": {
+                        "identifier": "local://dockerfile",
+                        "attrs": {
+                          "local.differ": "none",
+                          "local.followpaths": "[\"Dockerfile\",\"Dockerfile.dockerignore\",\"dockerfile\"]",
+                          "local.sharedkeyhint": "dockerfile"
+                        }
+                      }
+                    },
+                    "constraints": {}
+                  }
+                },
+                {
+                  "id": "step1",
+                  "op": {
+                    "Op": {}
+                  },
+                  "inputs": [
+                    "step0:0"
+                  ]
+                }
+              ],
+              "digestMapping": {
+                "sha256:88a002bd20561a0dc755dba844bfbacb8db76b4f5386d2cf27042f43bc2e05ec": "step1",
+                "sha256:9616c63d475afb3e649d1865b638bbc2b61622f7a3c1f6186371d34b34f0e09f": "step0"
+              }
+            }
+          ]
+        },
+        "layers": {
+          "step0:0": [
+            [
+              {
+                "mediaType": "application/vnd.oci.image.layer.v1.tar+gzip",
+                "digest": "sha256:371c0ce3e30101c65bfedb5171a568fd199d1dee284d4b2e8ccfbf9e0248d2e5",
+                "size": 2286499
+              }
+            ]
+          ]
+        },
+        "sysUsage": [
+          {
+            "timestamp": "2026-12-08T22:43:22.123531969Z",
+            "cpuStat": {
+              "user": 153.02,
+              "nice": 0,
+              "system": 58.53,
+              "idle": 5339.17,
+              "iowait": 96.71,
+              "irq": 0,
+              "softirq": 3.82,
+              "steal": 3.99,
+              "guest": 0,
+              "guestNice": 0
+            },
+            "procStat": {
+              "contextSwitches": 4387258,
+              "processCreated": 33679,
+              "processesRunning": 1
+            },
+            "memoryStat": {
+              "total": 16473384,
+              "free": 11932508,
+              "available": 15302200,
+              "buffers": 336676,
+              "cached": 2905776,
+              "active": 1516092,
+              "inactive": 2421120,
+              "swap": 0,
+              "dirty": 19164,
+              "writeback": 0,
+              "slab": 507120
+            },
+            "cpuPressure": {
+              "some": {
+                "avg10": 0,
+                "avg60": 0.72,
+                "avg300": 2.38,
+                "total": 19906628
+              },
+              "full": {
+                "avg10": 0,
+                "avg60": 0,
+                "avg300": 0,
+                "total": 0
+              }
+            },
+            "memoryPressure": {
+              "some": {
+                "avg10": 0,
+                "avg60": 0,
+                "avg300": 0,
+                "total": 0
+              },
+              "full": {
+                "avg10": 0,
+                "avg60": 0,
+                "avg300": 0,
+                "total": 0
+              }
+            },
+            "ioPressure": {
+              "some": {
+                "avg10": 0,
+                "avg60": 1.03,
+                "avg300": 2.15,
+                "total": 31041464
+              },
+              "full": {
+                "avg10": 0,
+                "avg60": 0.94,
+                "avg300": 1.85,
+                "total": 28827342
+              }
+            }
+          },
+          {
+            "timestamp": "2026-12-08T22:43:23.1322576Z",
+            "cpuStat": {
+              "user": 153.34,
+              "nice": 0,
+              "system": 58.73,
+              "idle": 5342.62,
+              "iowait": 96.74,
+              "irq": 0,
+              "softirq": 3.85,
+              "steal": 4,
+              "guest": 0,
+              "guestNice": 0
+            },
+            "procStat": {
+              "contextSwitches": 4406028,
+              "processCreated": 33718,
+              "processesRunning": 1
+            },
+            "memoryStat": {
+              "total": 16473384,
+              "free": 11899936,
+              "available": 15277264,
+              "buffers": 336876,
+              "cached": 2912832,
+              "active": 1518208,
+              "inactive": 2430196,
+              "swap": 0,
+              "dirty": 256,
+              "writeback": 0,
+              "slab": 507800
+            },
+            "cpuPressure": {
+              "some": {
+                "avg10": 0,
+                "avg60": 0.72,
+                "avg300": 2.38,
+                "total": 19938722
+              },
+              "full": {
+                "avg10": 0,
+                "avg60": 0,
+                "avg300": 0,
+                "total": 0
+              }
+            },
+            "memoryPressure": {
+              "some": {
+                "avg10": 0,
+                "avg60": 0,
+                "avg300": 0,
+                "total": 0
+              },
+              "full": {
+                "avg10": 0,
+                "avg60": 0,
+                "avg300": 0,
+                "total": 0
+              }
+            },
+            "ioPressure": {
+              "some": {
+                "avg10": 0,
+                "avg60": 1.03,
+                "avg300": 2.15,
+                "total": 31050005
+              },
+              "full": {
+                "avg10": 0,
+                "avg60": 0.94,
+                "avg300": 1.85,
+                "total": 28835463
+              }
+            }
+          }
+        ]
+      },
+      "buildkit_completeness": {
+        "request": true,
+        "resolvedDependencies": false
+      }
+    }
+  }
+}

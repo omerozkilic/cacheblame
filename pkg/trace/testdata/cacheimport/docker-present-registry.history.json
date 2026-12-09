@@ -1,0 +1,42 @@
+{
+  "Name": "cacheimport",
+  "Ref": "t8vl8ry1gzs2z2my1051z9n6k",
+  "Context": "ctx/cacheimport",
+  "Dockerfile": "Dockerfile",
+  "StartedAt": "2026-12-08T22:44:40.277611468Z",
+  "CompletedAt": "2026-12-08T22:44:40.31818208Z",
+  "Duration": 40570612,
+  "Status": "completed",
+  "NumCompletedSteps": 15,
+  "NumTotalSteps": 15,
+  "NumCachedSteps": 9,
+  "BuildArgs": [
+    {
+      "Name": "CB_ARG",
+      "Value": "synthetic-1"
+    }
+  ],
+  "Config": {
+    "ImageResolveMode": "local",
+    "RestRaw": [
+      {
+        "Name": "cache-imports",
+        "Value": "[{\"Type\":\"registry\",\"Attrs\":{\"ref\":\"localhost:5000/cb/cache:main\"}}]"
+      }
+    ]
+  },
+  "Materials": [
+    {
+      "URI": "pkg:docker/busybox@1.37?platform=linux%2Famd64",
+      "Digests": [
+        "sha256:a7dbc319b1438115a207e11930dc4bb3e643dcb3ec0bdd694bb36cd8fad289ec"
+      ]
+    }
+  ],
+  "Attachments": [
+    {
+      "Digest": "sha256:743656d8a26f602a1b8e5c34a4e0e8c3c3888ff7ae94526b2ce58a33093fe949",
+      "Type": "https://slsa.dev/provenance/v1"
+    }
+  ]
+}

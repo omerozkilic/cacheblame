@@ -1,0 +1,41 @@
+{
+  "buildx.build.provenance": {
+    "builder": {
+      "id": ""
+    },
+    "buildType": "https://mobyproject.org/buildkit@v1",
+    "materials": [
+      {
+        "uri": "pkg:docker/localhost%3A5000/cb/busybox@1.37?platform=linux%2Famd64",
+        "digest": {
+          "sha256": "66a6306db78bf2dbf3487f293aa8d6990d8e506fdffab9cc43fe422becf886e4"
+        }
+      }
+    ],
+    "invocation": {
+      "configSource": {
+        "entryPoint": "Dockerfile"
+      },
+      "parameters": {
+        "frontend": "dockerfile.v0",
+        "args": {
+          "build-arg:CB_ARG": "synthetic-1",
+          "context:busybox:1.37": "docker-image://localhost:5000/cb/busybox:1.37",
+          "frontend.caps": "moby.buildkit.frontend.contexts+forward"
+        },
+        "locals": [
+          {
+            "name": "context"
+          },
+          {
+            "name": "dockerfile"
+          }
+        ]
+      },
+      "environment": {
+        "platform": "linux/amd64"
+      }
+    }
+  },
+  "buildx.build.ref": "cb-old/cb-old0/8oxuzenar5w626uequjlclycp"
+}
