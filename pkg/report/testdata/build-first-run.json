@@ -1,0 +1,115 @@
+{
+  "kind": "cacheblame.report",
+  "schemaVersion": 1,
+  "tool": {
+    "name": "cacheblame",
+    "version": "v0.2.0"
+  },
+  "command": "build",
+  "status": "miss",
+  "mode": "simple",
+  "inputs": {
+    "context": ".",
+    "dockerfile": "Dockerfile",
+    "ignoreFile": ".dockerignore",
+    "target": "runtime",
+    "platform": "linux/amd64",
+    "buildArgs": [
+      "GO_VERSION"
+    ]
+  },
+  "build": {
+    "ref": "default/default/0ablz2i261iu7oixxrauvwgra",
+    "builder": {
+      "name": "default",
+      "node": "default",
+      "driver": "docker",
+      "buildkitVersion": "v0.34.2"
+    },
+    "source": {
+      "vcs": "git",
+      "commit": "4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f",
+      "ref": "refs/heads/feature/login",
+      "dirty": false
+    },
+    "cacheImports": [],
+    "cacheExports": [],
+    "startedAt": "2026-12-08T10:13:40Z",
+    "completedAt": "2026-12-08T10:15:02Z",
+    "duration": "PT1M22S",
+    "durationMs": 81904,
+    "fingerprint": "20261208T101502Z-6f1c9a2e"
+  },
+  "baseline": {
+    "kind": "none",
+    "note": "First build of this target, Dockerfile and platform seen by cacheblame on this machine; the next build will be compared with this one."
+  },
+  "trace": {
+    "source": "rawjson",
+    "steps": 8,
+    "cached": 0,
+    "executed": 8,
+    "failed": 0,
+    "notRun": 0,
+    "duration": "PT1M22S",
+    "durationMs": 81904
+  },
+  "firstMiss": {
+    "step": 1,
+    "of": 9,
+    "stage": "build",
+    "stageStep": 1,
+    "instruction": "FROM golang:${GO_VERSION} AS build",
+    "location": {
+      "file": "Dockerfile",
+      "line": 2,
+      "endLine": 2
+    },
+    "durationMs": 9120
+  },
+  "summary": {
+    "findings": 1,
+    "bySeverity": {
+      "error": 0,
+      "warning": 0,
+      "note": 1
+    },
+    "causes": 0,
+    "causesBySeverity": {
+      "error": 0,
+      "warning": 0,
+      "note": 0
+    }
+  },
+  "causes": [],
+  "findings": [
+    {
+      "code": "CB502",
+      "title": "Unpinned base image",
+      "severity": "note",
+      "confidence": "possible",
+      "summary": "FROM golang:${GO_VERSION} is not pinned by digest; the tag can move to a new image and invalidate the cache",
+      "location": {
+        "file": "Dockerfile",
+        "line": 2,
+        "endLine": 2
+      },
+      "evidence": {
+        "reference": "golang:${GO_VERSION}",
+        "tagKind": "other"
+      },
+      "fix": {
+        "kind": "pin-base-image",
+        "safe": false,
+        "description": "Pin the image by digest"
+      },
+      "docs": "https://github.com/omerozkilic/cacheblame/blob/main/docs/codes/CB502.md"
+    }
+  ],
+  "notices": [
+    {
+      "kind": "no-baseline",
+      "message": "No earlier build to compare with (baseline: none). This build was recorded; the next build of this target will be explained against it."
+    }
+  ]
+}

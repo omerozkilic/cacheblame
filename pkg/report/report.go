@@ -16,33 +16,57 @@ const (
 // must accept values they do not know.
 type Status string
 
-// Known statuses. StatusMiss and StatusBuildFailed are reserved for the
-// build and explain commands.
+// Known statuses. StatusClean and StatusFindings belong to lint;
+// StatusHit, StatusMiss and StatusBuildFailed to build and explain.
 const (
 	StatusClean       Status = "clean"
 	StatusFindings    Status = "findings"
+	StatusHit         Status = "hit"
 	StatusMiss        Status = "miss"
 	StatusBuildFailed Status = "build-failed"
 )
 
+// ModeSimple is the detection tier of build and explain in v0.2. Mode is an
+// open string; lint reports have no mode.
+const ModeSimple = "simple"
+
 // Known notice kinds. Notice kinds are open strings.
 const (
-	NoticeCustomFrontend    = "custom-frontend"
-	NoticeParserWarning     = "parser-warning"
-	NoticeContextUnreadable = "context-unreadable"
+	NoticeCustomFrontend           = "custom-frontend"
+	NoticeParserWarning            = "parser-warning"
+	NoticeContextUnreadable        = "context-unreadable"
+	NoticeNoBaseline               = "no-baseline"
+	NoticeBaselineNotTied          = "baseline-not-tied"
+	NoticeCacheDisabled            = "cache-disabled"
+	NoticeUnsupportedContext       = "unsupported-context"
+	NoticeStoreRecordSkipped       = "store-record-skipped"
+	NoticeAnalysisIncomplete       = "analysis-incomplete"
+	NoticeContextChangedSinceBuild = "context-changed-since-build"
 )
 
-// Report is one cacheblame report.
+// Report is one cacheblame report. Mode, Build, Baseline, Trace, FirstMiss,
+// Causes, Consequences and EstimatedLoss belong to build and explain; they
+// are absent from lint reports, so lint output is unchanged.
 type Report struct {
-	Kind          string    `json:"kind"`
-	SchemaVersion int       `json:"schemaVersion"`
-	Tool          Tool      `json:"tool"`
-	Command       string    `json:"command"`
-	Status        Status    `json:"status"`
-	Inputs        Inputs    `json:"inputs"`
-	Summary       Summary   `json:"summary"`
-	Findings      []Finding `json:"findings"`
-	Notices       []Notice  `json:"notices"`
+	Kind          string        `json:"kind"`
+	SchemaVersion int           `json:"schemaVersion"`
+	Tool          Tool          `json:"tool"`
+	Command       string        `json:"command"`
+	Status        Status        `json:"status"`
+	Mode          string        `json:"mode,omitempty"`
+	Inputs        Inputs        `json:"inputs"`
+	Build         *Build        `json:"build,omitempty"`
+	Baseline      *Baseline     `json:"baseline,omitempty"`
+	Trace         *TraceSummary `json:"trace,omitempty"`
+	FirstMiss     *StepRef      `json:"firstMiss,omitempty"`
+	Summary       Summary       `json:"summary"`
+	// Causes is nil for lint (absent) and non-nil for build and explain, so
+	// that an empty list encodes as [].
+	Causes        []Cause       `json:"causes,omitzero"`
+	Consequences  *Consequences `json:"consequences,omitempty"`
+	EstimatedLoss *Loss         `json:"estimatedLoss,omitempty"`
+	Findings      []Finding     `json:"findings"`
+	Notices       []Notice      `json:"notices"`
 }
 
 // Tool identifies the program that produced the report.
@@ -58,12 +82,22 @@ type Inputs struct {
 	Dockerfile string `json:"dockerfile"`
 	IgnoreFile string `json:"ignoreFile,omitempty"`
 	Syntax     string `json:"syntax,omitempty"`
+	// Target is the build target stage as given; empty for the last stage.
+	Target string `json:"target,omitempty"`
+	// Platform is the normalized target platform, for example linux/amd64.
+	Platform string `json:"platform,omitempty"`
+	// BuildArgs holds the sorted names of the build arguments set for the
+	// build. Never values.
+	BuildArgs []string `json:"buildArgs,omitempty"`
 }
 
-// Summary counts the findings.
+// Summary counts the findings and, for build and explain, the causes.
+// BySeverity counts findings only.
 type Summary struct {
-	Findings   int            `json:"findings"`
-	BySeverity SeverityCounts `json:"bySeverity"`
+	Findings         int             `json:"findings"`
+	BySeverity       SeverityCounts  `json:"bySeverity"`
+	Causes           *int            `json:"causes,omitempty"`
+	CausesBySeverity *SeverityCounts `json:"causesBySeverity,omitempty"`
 }
 
 // SeverityCounts counts findings per severity.
@@ -94,8 +128,11 @@ func New(command string, tool Tool) *Report {
 	}
 }
 
-// Finalize sorts the findings, fills Summary and sets Status to StatusClean
-// or StatusFindings.
+// Finalize sorts the findings and fills Summary.
+//
+// Without a Mode (lint) it sets Status to StatusClean or StatusFindings.
+// With a Mode (build and explain) it also sorts the causes, makes Causes
+// non-nil, counts them in Summary and leaves Status as the caller set it.
 func (r *Report) Finalize() {
 	if r.Findings == nil {
 		r.Findings = []Finding{}
@@ -106,18 +143,36 @@ func (r *Report) Finalize() {
 	SortFindings(r.Findings)
 	r.Summary = Summary{Findings: len(r.Findings)}
 	for _, f := range r.Findings {
-		switch f.Severity {
-		case SeverityError:
-			r.Summary.BySeverity.Error++
-		case SeverityWarning:
-			r.Summary.BySeverity.Warning++
-		case SeverityNote:
-			r.Summary.BySeverity.Note++
+		r.Summary.BySeverity.add(f.Severity)
+	}
+	if r.Mode != "" {
+		if r.Causes == nil {
+			r.Causes = []Cause{}
 		}
+		SortCauses(r.Causes)
+		n := len(r.Causes)
+		var counts SeverityCounts
+		for _, c := range r.Causes {
+			counts.add(c.Severity)
+		}
+		r.Summary.Causes = &n
+		r.Summary.CausesBySeverity = &counts
+		return
 	}
 	r.Status = StatusFindings
 	if len(r.Findings) == 0 {
 		r.Status = StatusClean
+	}
+}
+
+func (c *SeverityCounts) add(s Severity) {
+	switch s {
+	case SeverityError:
+		c.Error++
+	case SeverityWarning:
+		c.Warning++
+	case SeverityNote:
+		c.Note++
 	}
 }
 

@@ -36,11 +36,15 @@
     },
     "command": {
       "type": "string",
-      "description": "Command that produced the report. Known values: lint. Reserved: build, explain, predict."
+      "description": "Command that produced the report. Known values: lint, build, explain. Reserved: predict."
     },
     "status": {
       "type": "string",
-      "description": "Overall outcome; an open string. Known values: clean (no findings), findings. Reserved: miss, build-failed."
+      "description": "Overall outcome; an open string. Known values: clean (no findings) and findings (lint); hit (every step was served from the cache), miss (at least one step re-ran) and build-failed (the build failed; it wins over the others) for build and explain."
+    },
+    "mode": {
+      "type": "string",
+      "description": "Detection tier of build and explain; an open string. Known values: simple. Reserved: deep. Absent from lint reports."
     },
     "inputs": {
       "type": "object",
@@ -58,8 +62,36 @@
         "syntax": {
           "type": "string",
           "description": "Value of the Dockerfile's syntax directive, when present."
+        },
+        "target": {
+          "type": "string",
+          "description": "Build target stage as given; absent for the last stage."
+        },
+        "platform": {
+          "type": "string",
+          "description": "Normalized target platform, for example linux/amd64."
+        },
+        "buildArgs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Sorted names of the build arguments set for the build. Never values."
         }
       }
+    },
+    "build": {
+      "$ref": "#/$defs/build"
+    },
+    "baseline": {
+      "$ref": "#/$defs/baseline"
+    },
+    "trace": {
+      "$ref": "#/$defs/traceSummary"
+    },
+    "firstMiss": {
+      "$ref": "#/$defs/stepRef",
+      "description": "The first missed step; absent when the status is hit."
     },
     "summary": {
       "type": "object",
@@ -84,8 +116,30 @@
               "minimum": 0
             }
           }
+        },
+        "causes": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Number of causes (build and explain)."
+        },
+        "causesBySeverity": {
+          "$ref": "#/$defs/severityCounts",
+          "description": "Causes per severity (build and explain). bySeverity counts findings only."
         }
       }
+    },
+    "causes": {
+      "type": "array",
+      "description": "Why the missed steps missed (build and explain). Absent from lint reports.",
+      "items": {
+        "$ref": "#/$defs/cause"
+      }
+    },
+    "consequences": {
+      "$ref": "#/$defs/consequences"
+    },
+    "estimatedLoss": {
+      "$ref": "#/$defs/estimatedLoss"
     },
     "findings": {
       "type": "array",
@@ -137,7 +191,7 @@
         },
         "role": {
           "type": "string",
-          "description": "How a related location relates to the finding. Known values: invalidated-step, includes-path."
+          "description": "How a related location relates to the finding. Known values: invalidated-step, includes-path, fix-target, upstream-miss."
         }
       }
     },
@@ -285,6 +339,120 @@
               }
             }
           }
+        },
+        {
+          "if": {
+            "properties": {
+              "code": {
+                "const": "CB001"
+              }
+            },
+            "required": [
+              "code"
+            ]
+          },
+          "then": {
+            "properties": {
+              "evidence": {
+                "$ref": "#/$defs/evidenceCB001"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "code": {
+                "const": "CB002"
+              }
+            },
+            "required": [
+              "code"
+            ]
+          },
+          "then": {
+            "properties": {
+              "evidence": {
+                "$ref": "#/$defs/evidenceCB002"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "code": {
+                "const": "CB003"
+              }
+            },
+            "required": [
+              "code"
+            ]
+          },
+          "then": {
+            "properties": {
+              "evidence": {
+                "$ref": "#/$defs/evidenceCB003"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "code": {
+                "const": "CB100"
+              }
+            },
+            "required": [
+              "code"
+            ]
+          },
+          "then": {
+            "properties": {
+              "evidence": {
+                "$ref": "#/$defs/evidenceCB100"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "code": {
+                "const": "CB101"
+              }
+            },
+            "required": [
+              "code"
+            ]
+          },
+          "then": {
+            "properties": {
+              "evidence": {
+                "$ref": "#/$defs/evidenceCB101"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "code": {
+                "const": "CB900"
+              }
+            },
+            "required": [
+              "code"
+            ]
+          },
+          "then": {
+            "properties": {
+              "evidence": {
+                "$ref": "#/$defs/evidenceCB900"
+              }
+            }
+          }
         }
       ]
     },
@@ -367,7 +535,7 @@
       "properties": {
         "kind": {
           "type": "string",
-          "description": "Notice kind; an open string. Known values: custom-frontend, parser-warning, context-unreadable."
+          "description": "Notice kind; an open string. Known values: custom-frontend, parser-warning, context-unreadable, no-baseline, baseline-not-tied, cache-disabled, unsupported-context, store-record-skipped, analysis-incomplete, context-changed-since-build."
         },
         "message": {
           "type": "string"
@@ -390,6 +558,18 @@
         "class": {
           "type": "string",
           "description": "Known values: vcs, dependency, cache, editor, file."
+        },
+        "changedPaths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Build form: changed paths under path, sorted, at most 20."
+        },
+        "changedTotal": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Build form: number of changed paths under path."
         }
       }
     },
@@ -478,6 +658,559 @@
         "affectedRuns": {
           "type": "integer",
           "minimum": 0
+        }
+      }
+    },
+    "severityCounts": {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "warning": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "note": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "duration": {
+      "type": "string",
+      "pattern": "^PT([0-9]+H)?([0-9]+M)?[0-9]+S$",
+      "description": "ISO 8601 duration rounded to whole seconds, always ending in seconds: PT0S, PT42S, PT1M5S, PT1H2S. Each duration has an integer millisecond twin."
+    },
+    "builder": {
+      "type": "object",
+      "description": "A BuildKit builder.",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "node": {
+          "type": "string"
+        },
+        "driver": {
+          "type": "string"
+        },
+        "buildkitVersion": {
+          "type": "string"
+        }
+      }
+    },
+    "vcsSource": {
+      "type": "object",
+      "description": "Version-control state of the build context.",
+      "properties": {
+        "vcs": {
+          "type": "string",
+          "description": "Known values: git."
+        },
+        "commit": {
+          "type": "string"
+        },
+        "ref": {
+          "type": "string"
+        },
+        "dirty": {
+          "type": "boolean"
+        }
+      }
+    },
+    "cacheRef": {
+      "type": "object",
+      "description": "A cache source or destination. Only non-secret attributes are kept; credentials are never included.",
+      "properties": {
+        "type": {
+          "type": "string",
+          "description": "Known values: builder, registry, local, gha, s3, azblob, inline."
+        },
+        "ref": {
+          "type": "string"
+        },
+        "scope": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "mode": {
+          "type": "string"
+        }
+      }
+    },
+    "build": {
+      "type": "object",
+      "description": "The build that was explained (build and explain).",
+      "properties": {
+        "ref": {
+          "type": "string",
+          "description": "BuildKit build-history reference, <builder>/<node>/<id>."
+        },
+        "builder": {
+          "$ref": "#/$defs/builder"
+        },
+        "source": {
+          "$ref": "#/$defs/vcsSource"
+        },
+        "cacheImports": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/cacheRef"
+          }
+        },
+        "cacheExports": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/cacheRef"
+          }
+        },
+        "startedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "RFC 3339 UTC timestamp."
+        },
+        "completedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "RFC 3339 UTC timestamp."
+        },
+        "duration": {
+          "$ref": "#/$defs/duration"
+        },
+        "durationMs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "fingerprint": {
+          "type": "string",
+          "description": "Id of the fingerprint recorded for this build, if one was stored."
+        }
+      }
+    },
+    "baseline": {
+      "type": "object",
+      "required": [
+        "kind"
+      ],
+      "description": "What the build was compared with.",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "description": "An open string. Known values: none, previous-local-build. Reserved: cache-source, base-branch."
+        },
+        "id": {
+          "type": "string",
+          "description": "Fingerprint id of the baseline."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "RFC 3339 UTC timestamp."
+        },
+        "source": {
+          "$ref": "#/$defs/vcsSource"
+        },
+        "builder": {
+          "$ref": "#/$defs/builder"
+        },
+        "buildRef": {
+          "type": "string",
+          "description": "BuildKit build-history reference of the baseline build."
+        },
+        "cacheSource": {
+          "$ref": "#/$defs/cacheRef"
+        },
+        "tiedBy": {
+          "type": "string",
+          "description": "Why the baseline is the cache the build had. Known values: same-builder, cache-export. Absent when it is not tied; causes are then possible."
+        },
+        "fingerprintSchemaVersion": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "note": {
+          "type": "string"
+        }
+      }
+    },
+    "traceSummary": {
+      "type": "object",
+      "required": [
+        "source",
+        "steps",
+        "cached",
+        "executed"
+      ],
+      "description": "Counts of the Dockerfile steps that ran as build vertices.",
+      "properties": {
+        "source": {
+          "type": "string",
+          "description": "Known values: rawjson, history."
+        },
+        "steps": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "cached": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "executed": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "failed": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "notRun": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "duration": {
+          "$ref": "#/$defs/duration"
+        },
+        "durationMs": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "stepRef": {
+      "type": "object",
+      "required": [
+        "step",
+        "of",
+        "stage",
+        "stageStep",
+        "instruction",
+        "location"
+      ],
+      "description": "A Dockerfile step: step of the whole Dockerfile and stageStep within stage. instruction is shown as written, values masked.",
+      "properties": {
+        "step": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "of": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "stage": {
+          "type": "string"
+        },
+        "stageStep": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "instruction": {
+          "type": "string"
+        },
+        "location": {
+          "$ref": "#/$defs/location"
+        },
+        "durationMs": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "cause": {
+      "description": "Why a missed step missed: a finding plus the step it explains.",
+      "allOf": [
+        {
+          "$ref": "#/$defs/finding"
+        },
+        {
+          "required": [
+            "step"
+          ],
+          "properties": {
+            "step": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "The missed step this cause explains."
+            }
+          }
+        }
+      ]
+    },
+    "consequences": {
+      "type": "object",
+      "required": [
+        "rerunSteps"
+      ],
+      "properties": {
+        "rerunSteps": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "description": "Missed steps after the first miss, ascending."
+        },
+        "stages": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "steps": {
+          "type": "array",
+          "items": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/stepRef"
+              },
+              {
+                "required": [
+                  "because"
+                ],
+                "properties": {
+                  "because": {
+                    "$ref": "#/$defs/because"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    "because": {
+      "type": "object",
+      "required": [
+        "kind"
+      ],
+      "description": "Why a step re-ran.",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "description": "Known values: parent-step, upstream-stage, independent-miss."
+        },
+        "step": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "stage": {
+          "type": "string"
+        },
+        "code": {
+          "type": "string",
+          "pattern": "^CB[0-9]{3}$"
+        }
+      }
+    },
+    "estimatedLoss": {
+      "type": "object",
+      "required": [
+        "duration",
+        "durationMs",
+        "method"
+      ],
+      "description": "Upper bound of the time the misses cost; not split per cause. cost is reserved.",
+      "properties": {
+        "duration": {
+          "$ref": "#/$defs/duration"
+        },
+        "durationMs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "wallClock": {
+          "$ref": "#/$defs/duration"
+        },
+        "wallClockMs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "steps": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "method": {
+          "type": "string",
+          "description": "Known values: rerun-step-durations."
+        },
+        "note": {
+          "type": "string"
+        }
+      }
+    },
+    "evidenceCB001": {
+      "type": "object",
+      "required": [
+        "paths",
+        "total"
+      ],
+      "properties": {
+        "paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Changed paths, sorted, at most 20."
+        },
+        "total": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "evidenceCB002": {
+      "type": "object",
+      "required": [
+        "changes",
+        "total"
+      ],
+      "properties": {
+        "changes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "path",
+              "attribute",
+              "before",
+              "after"
+            ],
+            "properties": {
+              "path": {
+                "type": "string"
+              },
+              "attribute": {
+                "type": "string",
+                "description": "Known values: mode. Reserved: xattr."
+              },
+              "before": {
+                "type": "string"
+              },
+              "after": {
+                "type": "string"
+              },
+              "note": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "total": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "evidenceCB003": {
+      "type": "object",
+      "required": [
+        "added",
+        "removed",
+        "addedTotal",
+        "removedTotal"
+      ],
+      "properties": {
+        "added": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "removed": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "addedTotal": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "removedTotal": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "evidenceCB100": {
+      "type": "object",
+      "required": [
+        "instruction",
+        "change"
+      ],
+      "properties": {
+        "instruction": {
+          "type": "string",
+          "description": "Instruction keyword, for example RUN."
+        },
+        "change": {
+          "type": "string",
+          "description": "Known values: text, value, inserted, removed."
+        },
+        "before": {
+          "type": "string",
+          "description": "Instruction before, values masked."
+        },
+        "after": {
+          "type": "string",
+          "description": "Instruction after, values masked."
+        },
+        "keys": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "evidenceCB101": {
+      "type": "object",
+      "required": [
+        "upstreamStage",
+        "via"
+      ],
+      "properties": {
+        "upstreamStage": {
+          "type": "string"
+        },
+        "via": {
+          "type": "string",
+          "description": "Known values: copy-from, mount-from."
+        },
+        "upstreamStep": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "sources": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "evidenceCB900": {
+      "type": "object",
+      "required": [
+        "reason"
+      ],
+      "properties": {
+        "reason": {
+          "type": "string",
+          "description": "Known values: no-input-change, unmodelled-input."
+        },
+        "inputs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "unmodelled-input: the kinds of input that differ."
         }
       }
     }
