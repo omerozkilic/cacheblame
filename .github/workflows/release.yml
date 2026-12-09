@@ -44,6 +44,9 @@ jobs:
           args: release --clean
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Fine-grained token limited to omerozkilic/homebrew-tap and
+          # omerozkilic/scoop-bucket (Contents: read and write).
+          PACKAGES_GITHUB_TOKEN: ${{ secrets.PACKAGES_GITHUB_TOKEN }}
 
   # Starts the SARIF upload smoke test in the sandbox repository for the new
   # release (hack/sarif-sandbox/README.md). Skipped when the token is not set.

@@ -84,6 +84,43 @@ docker_signs:
       - "--yes"
     output: true
 
+homebrew_casks:
+  - name: cacheblame
+    ids: [default]
+    binaries: [cacheblame]
+    repository:
+      owner: omerozkilic
+      name: homebrew-tap
+      branch: main
+      token: "{{ .Env.PACKAGES_GITHUB_TOKEN }}"
+    directory: Casks
+    commit_msg_template: "chore: cacheblame {{ .Tag }}"
+    homepage: https://github.com/omerozkilic/cacheblame
+    description: Explain why your Docker build cache missed
+    license: Apache-2.0
+    skip_upload: auto
+    hooks:
+      post:
+        # The binaries are signed with cosign but not notarised by Apple.
+        install_steps: |
+          on_macos do
+            run "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "{{ .StagedPath }}/cacheblame"]
+          end
+
+scoops:
+  - name: cacheblame
+    ids: [default]
+    repository:
+      owner: omerozkilic
+      name: scoop-bucket
+      branch: main
+      token: "{{ .Env.PACKAGES_GITHUB_TOKEN }}"
+    commit_msg_template: "chore: cacheblame {{ .Tag }}"
+    homepage: https://github.com/omerozkilic/cacheblame
+    description: Explain why your Docker build cache missed
+    license: Apache-2.0
+    skip_upload: auto
+
 changelog:
   use: github
   sort: asc
