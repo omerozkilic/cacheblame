@@ -1,0 +1,118 @@
+{
+  "kind": "cacheblame.report",
+  "schemaVersion": 1,
+  "tool": {
+    "name": "cacheblame",
+    "version": "v0.2.0"
+  },
+  "command": "build",
+  "status": "build-failed",
+  "mode": "simple",
+  "inputs": {
+    "context": ".",
+    "dockerfile": "Dockerfile",
+    "platform": "linux/amd64"
+  },
+  "build": {
+    "ref": "default/default/x3k9q2m7v1c8p4n6b5t0r2w8z",
+    "builder": {
+      "name": "default",
+      "node": "default",
+      "driver": "docker",
+      "buildkitVersion": "v0.34.2"
+    },
+    "cacheImports": [],
+    "cacheExports": [],
+    "startedAt": "2026-12-08T10:30:11Z",
+    "completedAt": "2026-12-08T10:30:12Z",
+    "duration": "PT1S",
+    "durationMs": 820
+  },
+  "baseline": {
+    "kind": "previous-local-build",
+    "id": "20261208T102501Z-3d8a5c10",
+    "createdAt": "2026-12-08T10:25:01Z",
+    "builder": {
+      "name": "default",
+      "node": "default",
+      "driver": "docker",
+      "buildkitVersion": "v0.34.2"
+    },
+    "buildRef": "default/default/h7d2k5s9f1g3j8l0q4w6e2r7t",
+    "cacheSource": {
+      "type": "builder",
+      "name": "default"
+    },
+    "tiedBy": "same-builder",
+    "fingerprintSchemaVersion": 1
+  },
+  "trace": {
+    "source": "rawjson",
+    "steps": 2,
+    "cached": 1,
+    "executed": 1,
+    "failed": 1,
+    "notRun": 0,
+    "duration": "PT1S",
+    "durationMs": 820
+  },
+  "firstMiss": {
+    "step": 2,
+    "of": 2,
+    "stage": "stage-0",
+    "stageStep": 2,
+    "instruction": "RUN exit 3",
+    "location": {
+      "file": "Dockerfile",
+      "line": 2,
+      "endLine": 2
+    },
+    "durationMs": 107
+  },
+  "summary": {
+    "findings": 0,
+    "bySeverity": {
+      "error": 0,
+      "warning": 0,
+      "note": 0
+    },
+    "causes": 1,
+    "causesBySeverity": {
+      "error": 0,
+      "warning": 0,
+      "note": 1
+    }
+  },
+  "causes": [
+    {
+      "code": "CB100",
+      "title": "Instruction changed",
+      "severity": "note",
+      "confidence": "likely",
+      "summary": "RUN on line 2 missed because the instruction changed since the baseline",
+      "location": {
+        "file": "Dockerfile",
+        "line": 2,
+        "endLine": 2
+      },
+      "related": [
+        {
+          "file": "Dockerfile",
+          "line": 2,
+          "endLine": 2,
+          "role": "invalidated-step"
+        }
+      ],
+      "evidence": {
+        "instruction": "RUN",
+        "change": "text",
+        "before": "RUN exit 0",
+        "after": "RUN exit 3"
+      },
+      "docs": "https://github.com/omerozkilic/cacheblame/blob/main/docs/codes/CB100.md",
+      "step": 2
+    }
+  ],
+  "findings": [],
+  "notices": []
+}

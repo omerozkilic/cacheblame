@@ -1,0 +1,268 @@
+{
+  "kind": "cacheblame.report",
+  "schemaVersion": 1,
+  "tool": {
+    "name": "cacheblame",
+    "version": "v0.2.0"
+  },
+  "command": "build",
+  "status": "miss",
+  "mode": "simple",
+  "inputs": {
+    "context": ".",
+    "dockerfile": "Dockerfile",
+    "ignoreFile": ".dockerignore",
+    "target": "runtime",
+    "platform": "linux/amd64",
+    "buildArgs": [
+      "GO_VERSION"
+    ]
+  },
+  "build": {
+    "ref": "default/default/rshc4i1wmfblh36fz66p34f6d",
+    "builder": {
+      "name": "default",
+      "node": "default",
+      "driver": "docker",
+      "buildkitVersion": "v0.34.2"
+    },
+    "source": {
+      "vcs": "git",
+      "commit": "4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f",
+      "ref": "refs/heads/feature/login",
+      "dirty": true
+    },
+    "cacheImports": [],
+    "cacheExports": [],
+    "startedAt": "2026-12-08T10:20:01Z",
+    "completedAt": "2026-12-08T10:20:43Z",
+    "duration": "PT42S",
+    "durationMs": 41870,
+    "fingerprint": "20261208T102001Z-b71e04d2"
+  },
+  "baseline": {
+    "kind": "previous-local-build",
+    "id": "20261208T101502Z-6f1c9a2e",
+    "createdAt": "2026-12-08T10:15:02Z",
+    "source": {
+      "vcs": "git",
+      "commit": "4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f",
+      "ref": "refs/heads/feature/login",
+      "dirty": false
+    },
+    "builder": {
+      "name": "default",
+      "node": "default",
+      "driver": "docker",
+      "buildkitVersion": "v0.34.2"
+    },
+    "buildRef": "default/default/0ablz2i261iu7oixxrauvwgra",
+    "cacheSource": {
+      "type": "builder",
+      "name": "default"
+    },
+    "tiedBy": "same-builder",
+    "fingerprintSchemaVersion": 1
+  },
+  "trace": {
+    "source": "rawjson",
+    "steps": 8,
+    "cached": 5,
+    "executed": 3,
+    "failed": 0,
+    "notRun": 0,
+    "duration": "PT42S",
+    "durationMs": 41870
+  },
+  "firstMiss": {
+    "step": 5,
+    "of": 9,
+    "stage": "build",
+    "stageStep": 5,
+    "instruction": "COPY . .",
+    "location": {
+      "file": "Dockerfile",
+      "line": 6,
+      "endLine": 6
+    },
+    "durationMs": 400
+  },
+  "summary": {
+    "findings": 0,
+    "bySeverity": {
+      "error": 0,
+      "warning": 0,
+      "note": 0
+    },
+    "causes": 3,
+    "causesBySeverity": {
+      "error": 0,
+      "warning": 0,
+      "note": 3
+    }
+  },
+  "causes": [
+    {
+      "code": "CB001",
+      "title": "File content changed",
+      "severity": "note",
+      "confidence": "likely",
+      "summary": "COPY . . on line 6 missed because the content of 1 file changed: cmd/app/main.go",
+      "location": {
+        "file": "Dockerfile",
+        "line": 6,
+        "endLine": 6
+      },
+      "evidence": {
+        "paths": [
+          "cmd/app/main.go"
+        ],
+        "total": 1
+      },
+      "docs": "https://github.com/omerozkilic/cacheblame/blob/main/docs/codes/CB001.md"
+    },
+    {
+      "code": "CB010",
+      "title": "Likely-ignorable path in the build context",
+      "severity": "note",
+      "confidence": "likely",
+      "summary": "COPY . . on line 6 also missed because coverage changed (1 file added); coverage is not excluded by .dockerignore",
+      "location": {
+        "file": "Dockerfile",
+        "line": 6,
+        "endLine": 6
+      },
+      "related": [
+        {
+          "file": ".dockerignore",
+          "line": 1,
+          "endLine": 1,
+          "role": "fix-target"
+        }
+      ],
+      "evidence": {
+        "path": "coverage",
+        "class": "cache",
+        "changedPaths": [
+          "coverage/coverage.out"
+        ],
+        "changedTotal": 1
+      },
+      "fix": {
+        "kind": "dockerignore-append",
+        "safe": true,
+        "description": "Add \"coverage\" to .dockerignore",
+        "file": ".dockerignore",
+        "lines": [
+          "coverage"
+        ],
+        "edits": [
+          {
+            "file": ".dockerignore",
+            "startLine": 1,
+            "endLine": 1,
+            "replacement": [
+              ".git",
+              "coverage"
+            ]
+          }
+        ]
+      },
+      "docs": "https://github.com/omerozkilic/cacheblame/blob/main/docs/codes/CB010.md",
+      "step": 5
+    },
+    {
+      "code": "CB101",
+      "title": "Upstream stage changed",
+      "severity": "note",
+      "confidence": "likely",
+      "summary": "COPY --from=build on line 10 missed because stage build produced different files after its miss at step 5",
+      "location": {
+        "file": "Dockerfile",
+        "line": 10,
+        "endLine": 10
+      },
+      "related": [
+        {
+          "file": "Dockerfile",
+          "line": 6,
+          "endLine": 6,
+          "role": "upstream-miss"
+        }
+      ],
+      "evidence": {
+        "upstreamStage": "build",
+        "via": "copy-from",
+        "upstreamStep": 5,
+        "sources": [
+          "/out/app"
+        ]
+      },
+      "docs": "https://github.com/omerozkilic/cacheblame/blob/main/docs/codes/CB101.md",
+      "step": 8
+    }
+  ],
+  "consequences": {
+    "rerunSteps": [
+      6,
+      8
+    ],
+    "stages": [
+      "build",
+      "runtime"
+    ],
+    "steps": [
+      {
+        "step": 6,
+        "of": 9,
+        "stage": "build",
+        "stageStep": 6,
+        "instruction": "RUN go build -o /out/app ./cmd/app",
+        "location": {
+          "file": "Dockerfile",
+          "line": 7,
+          "endLine": 7
+        },
+        "durationMs": 38210,
+        "because": {
+          "kind": "parent-step",
+          "step": 5
+        }
+      },
+      {
+        "step": 8,
+        "of": 9,
+        "stage": "runtime",
+        "stageStep": 2,
+        "instruction": "COPY --from=build /out/app /app",
+        "location": {
+          "file": "Dockerfile",
+          "line": 10,
+          "endLine": 10
+        },
+        "durationMs": 310,
+        "because": {
+          "kind": "upstream-stage",
+          "step": 5,
+          "stage": "build",
+          "code": "CB101"
+        }
+      }
+    ]
+  },
+  "estimatedLoss": {
+    "duration": "PT39S",
+    "durationMs": 38920,
+    "wallClock": "PT39S",
+    "wallClockMs": 38920,
+    "steps": [
+      5,
+      6,
+      8
+    ],
+    "method": "rerun-step-durations",
+    "note": "Time the re-run steps took in this build. Cache hits would have taken close to zero, so this is an upper bound of the time a hit would have saved."
+  },
+  "findings": [],
+  "notices": []
+}

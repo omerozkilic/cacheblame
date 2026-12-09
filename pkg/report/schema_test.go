@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -149,5 +150,92 @@ func TestSchemaAcceptsAdditions(t *testing.T) {
 func TestSchemaHasNoClosedObjects(t *testing.T) {
 	if strings.Contains(string(report.Schema()), "additionalProperties") {
 		t.Error("schema sets additionalProperties; v1 must stay open for additive changes (D5)")
+	}
+}
+
+var buildFixtures = []string{"build-miss.json", "build-first-run.json", "build-failed.json", "build-hit.json"}
+
+func TestBuildExamplesValidate(t *testing.T) {
+	for _, name := range buildFixtures {
+		t.Run(name, func(t *testing.T) {
+			data := readFixture(t, name)
+			reportschema.Validate(t, data)
+			r := reportschema.DecodeStrict(t, data)
+			if r.Mode != report.ModeSimple || r.Command != "build" {
+				t.Errorf("mode, command = %q, %q", r.Mode, r.Command)
+			}
+			again, err := json.Marshal(r)
+			if err != nil {
+				t.Fatal(err)
+			}
+			reportschema.DecodeStrict(t, again)
+			var want, got any
+			if err := json.Unmarshal(data, &want); err != nil {
+				t.Fatal(err)
+			}
+			if err := json.Unmarshal(again, &got); err != nil {
+				t.Fatal(err)
+			}
+			if !reflect.DeepEqual(got, want) {
+				t.Errorf("decode, encode, decode changed the report:\n%s", again)
+			}
+		})
+	}
+}
+
+// TestExistingReportsStillValidate checks that every v0.1 report in the
+// repository still validates and decodes strictly.
+func TestExistingReportsStillValidate(t *testing.T) {
+	var files []string
+	for _, pattern := range []string{
+		"../../testdata/scenarios/lint/*/expected.json",
+		"../../testdata/corpus/*/expected.json",
+		"../../internal/cli/testdata/lint_json.golden",
+		"../render/testdata/json/*.golden",
+	} {
+		matches, err := filepath.Glob(pattern)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(matches) == 0 {
+			t.Fatalf("no files match %s", pattern)
+		}
+		files = append(files, matches...)
+	}
+	for _, file := range files {
+		t.Run(filepath.ToSlash(file), func(t *testing.T) {
+			data, err := os.ReadFile(file)
+			if err != nil {
+				t.Fatal(err)
+			}
+			reportschema.Validate(t, data)
+			reportschema.DecodeStrict(t, data)
+		})
+	}
+}
+
+func TestSchemaRejectsBuildShapes(t *testing.T) {
+	names := []string{
+		"cause-without-step",
+		"cb001-without-paths",
+		"cb010-build-without-class",
+		"confidence-sure",
+		"duration-not-iso",
+		"baseline-without-kind",
+		"cb900-without-reason",
+	}
+	for _, name := range names {
+		t.Run(name, func(t *testing.T) {
+			if err := reportschema.Check(readFixture(t, filepath.Join("negative", name+".json"))); err == nil {
+				t.Error("schema accepted an invalid report")
+			}
+		})
+	}
+	entries, err := os.ReadDir(filepath.Join("testdata", "negative"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(entries) != len(names) {
+		t.Errorf("testdata/negative has %d files, the test checks %d", len(entries), len(names))
 	}
 }
