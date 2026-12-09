@@ -99,3 +99,9 @@ patternmatcher and the `lint` command added 2,453,504 bytes (+51 %). Of the othe
 `b4a758c` (root `--version`, replaced help command), where the number of linked
 functions roughly doubled. The decision is unchanged; the
 "about 4.6 MB" in Context and Consequences should be read as about 7 MB.
+
+The `b4a758c` growth came from `SetVersionTemplate`: with a custom template,
+cobra executes `text/template`, whose `reflect.Value.MethodByName` call makes
+the linker keep every exported method of every reachable type. Replacing it with
+a plain `--version` flag brings `lint` to 5,722,272 bytes (5.5 MiB), and
+`cmd/cacheblame` has a test that fails if template execution is linked again.
