@@ -1,0 +1,680 @@
+{
+  "builder": {
+    "id": ""
+  },
+  "buildType": "https://mobyproject.org/buildkit@v1",
+  "materials": [
+    {
+      "uri": "pkg:docker/localhost%3A5000/cb/busybox@1.37?platform=linux%2Famd64",
+      "digest": {
+        "sha256": "66a6306db78bf2dbf3487f293aa8d6990d8e506fdffab9cc43fe422becf886e4"
+      }
+    }
+  ],
+  "invocation": {
+    "configSource": {
+      "entryPoint": "Dockerfile"
+    },
+    "parameters": {
+      "frontend": "dockerfile.v0",
+      "args": {
+        "build-arg:CB_ARG": "synthetic-1",
+        "context:busybox:1.37": "docker-image://localhost:5000/cb/busybox:1.37",
+        "frontend.caps": "moby.buildkit.frontend.contexts+forward"
+      },
+      "locals": [
+        {
+          "name": "context"
+        },
+        {
+          "name": "dockerfile"
+        }
+      ]
+    },
+    "environment": {
+      "platform": "linux/amd64"
+    }
+  },
+  "buildConfig": {
+    "llbDefinition": [
+      {
+        "id": "step0",
+        "op": {
+          "Op": {
+            "source": {
+              "identifier": "docker-image://localhost:5000/cb/busybox:1.37"
+            }
+          },
+          "platform": {
+            "Architecture": "amd64",
+            "OS": "linux"
+          },
+          "constraints": {}
+        }
+      },
+      {
+        "id": "step1",
+        "op": {
+          "Op": {
+            "file": {
+              "actions": [
+                {
+                  "input": 0,
+                  "secondaryInput": -1,
+                  "output": 0,
+                  "Action": {
+                    "mkdir": {
+                      "path": "/app",
+                      "mode": 493,
+                      "makeParents": true,
+                      "timestamp": -1
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          "constraints": {}
+        },
+        "inputs": [
+          "step0:0"
+        ]
+      },
+      {
+        "id": "step2",
+        "op": {
+          "Op": {
+            "source": {
+              "identifier": "local://context",
+              "attrs": {
+                "local.excludepatterns": "[\"node_modules\"]",
+                "local.followpaths": "[\"a.txt\",\"b.txt\",\"c.txt\"]",
+                "local.sharedkeyhint": "context"
+              }
+            }
+          },
+          "constraints": {}
+        }
+      },
+      {
+        "id": "step3",
+        "op": {
+          "Op": {
+            "file": {
+              "actions": [
+                {
+                  "input": 0,
+                  "secondaryInput": 1,
+                  "output": 0,
+                  "Action": {
+                    "copy": {
+                      "src": "/a.txt",
+                      "dest": "/app/",
+                      "mode": -1,
+                      "followSymlink": true,
+                      "dirCopyContents": true,
+                      "createDestPath": true,
+                      "allowWildcard": true,
+                      "allowEmptyWildcard": true,
+                      "timestamp": -1
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          "constraints": {}
+        },
+        "inputs": [
+          "step1:0",
+          "step2:0"
+        ]
+      },
+      {
+        "id": "step4",
+        "op": {
+          "Op": {
+            "exec": {
+              "meta": {
+                "args": [
+                  "/bin/sh",
+                  "-c",
+                  "cat a.txt \u003e a.out"
+                ],
+                "env": [
+                  "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+                ],
+                "cwd": "/app",
+                "removeMountStubsRecursive": true
+              },
+              "mounts": [
+                {
+                  "dest": "/"
+                }
+              ]
+            }
+          },
+          "platform": {
+            "Architecture": "amd64",
+            "OS": "linux"
+          },
+          "constraints": {}
+        },
+        "inputs": [
+          "step3:0"
+        ]
+      },
+      {
+        "id": "step5",
+        "op": {
+          "Op": {
+            "file": {
+              "actions": [
+                {
+                  "input": 0,
+                  "secondaryInput": -1,
+                  "output": 0,
+                  "Action": {
+                    "mkdir": {
+                      "path": "/deps",
+                      "mode": 493,
+                      "makeParents": true,
+                      "timestamp": -1
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          "constraints": {}
+        },
+        "inputs": [
+          "step0:0"
+        ]
+      },
+      {
+        "id": "step6",
+        "op": {
+          "Op": {
+            "file": {
+              "actions": [
+                {
+                  "input": 0,
+                  "secondaryInput": 1,
+                  "output": 0,
+                  "Action": {
+                    "copy": {
+                      "src": "/b.txt",
+                      "dest": "/deps/",
+                      "mode": -1,
+                      "followSymlink": true,
+                      "dirCopyContents": true,
+                      "createDestPath": true,
+                      "allowWildcard": true,
+                      "allowEmptyWildcard": true,
+                      "timestamp": -1
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          "constraints": {}
+        },
+        "inputs": [
+          "step5:0",
+          "step2:0"
+        ]
+      },
+      {
+        "id": "step7",
+        "op": {
+          "Op": {
+            "exec": {
+              "meta": {
+                "args": [
+                  "/bin/sh",
+                  "-c",
+                  "wc -c b.txt \u003e b.out"
+                ],
+                "env": [
+                  "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+                ],
+                "cwd": "/deps",
+                "removeMountStubsRecursive": true
+              },
+              "mounts": [
+                {
+                  "dest": "/"
+                }
+              ]
+            }
+          },
+          "platform": {
+            "Architecture": "amd64",
+            "OS": "linux"
+          },
+          "constraints": {}
+        },
+        "inputs": [
+          "step6:0"
+        ]
+      },
+      {
+        "id": "step8",
+        "op": {
+          "Op": {
+            "file": {
+              "actions": [
+                {
+                  "input": 0,
+                  "secondaryInput": 1,
+                  "output": 0,
+                  "Action": {
+                    "copy": {
+                      "src": "/deps/b.out",
+                      "dest": "/app/",
+                      "mode": -1,
+                      "followSymlink": true,
+                      "dirCopyContents": true,
+                      "createDestPath": true,
+                      "allowWildcard": true,
+                      "allowEmptyWildcard": true,
+                      "timestamp": -1
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          "constraints": {}
+        },
+        "inputs": [
+          "step4:0",
+          "step7:0"
+        ]
+      },
+      {
+        "id": "step9",
+        "op": {
+          "Op": {
+            "file": {
+              "actions": [
+                {
+                  "input": 0,
+                  "secondaryInput": 1,
+                  "output": 0,
+                  "Action": {
+                    "copy": {
+                      "src": "/c.txt",
+                      "dest": "/app/",
+                      "mode": -1,
+                      "followSymlink": true,
+                      "dirCopyContents": true,
+                      "createDestPath": true,
+                      "allowWildcard": true,
+                      "allowEmptyWildcard": true,
+                      "timestamp": -1
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          "constraints": {}
+        },
+        "inputs": [
+          "step8:0",
+          "step2:0"
+        ]
+      },
+      {
+        "id": "step10",
+        "op": {
+          "Op": {
+            "exec": {
+              "meta": {
+                "args": [
+                  "/bin/sh",
+                  "-c",
+                  "echo \"$CB_ARG\" | wc -c \u003e arg.len \u0026\u0026 cat c.txt"
+                ],
+                "env": [
+                  "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+                  "CB_ARG=synthetic-1"
+                ],
+                "cwd": "/app",
+                "removeMountStubsRecursive": true
+              },
+              "mounts": [
+                {
+                  "dest": "/"
+                }
+              ]
+            }
+          },
+          "platform": {
+            "Architecture": "amd64",
+            "OS": "linux"
+          },
+          "constraints": {}
+        },
+        "inputs": [
+          "step9:0"
+        ]
+      },
+      {
+        "id": "step11",
+        "op": {
+          "Op": {}
+        },
+        "inputs": [
+          "step10:0"
+        ]
+      }
+    ],
+    "digestMapping": {
+      "sha256:171323862bfe97a28f2ea0bf55f11b5d8a2fc4e594f602e28be1155e43c949a3": "step10",
+      "sha256:2e5667052686045e5f673cde37541ad5001a21614b1c20308b43dc9b1677acbf": "step1",
+      "sha256:462316e6d5a382663940bb8a6755c2aff1ccdc713811491885aa83f96f9e4258": "step7",
+      "sha256:54b39199c9232735dd264a1f9ba028555cc47a1b47b87e8eab19cfc123eb41b4": "step5",
+      "sha256:558b994c6c9f623ba9086af44f8f2e38427b071a71c1fcbb34fbc2bf0b08a852": "step6",
+      "sha256:899f971232e72c4a8edf717ca67af3f60c466667054fe6a44035d4095e8ad842": "step9",
+      "sha256:a9ddc0ac097dbfbf8633936feb0ae73d39172ae2fa0500f1b6e4896c66079f15": "step0",
+      "sha256:ac2a46663dd3e4167bdc6b3440184e8d9a706330c8003a6e7ace7465d27793b3": "step4",
+      "sha256:ac9d4713cc2e1e7da95f0351a9ead9514294425f86fd962cb8210d4ac49a7fd4": "step3",
+      "sha256:d3c00c85877cbf00684e7de37152f5b2205f7e4b9a9f397f1939b41a36b69e9d": "step11",
+      "sha256:eedd39c635dafb010ee4be3d23504587dff8529bfd5427e28fd386ea7368fd3f": "step2",
+      "sha256:f221eab15d2524ce649f8af7233e2797f6674a17683e6085c416377502b8ac00": "step8"
+    }
+  },
+  "metadata": {
+    "buildInvocationID": "34gpmpca5j7swgj0st44snezc",
+    "buildStartedOn": "2026-12-08T22:51:40.56626633Z",
+    "buildFinishedOn": "2026-12-08T22:51:40.697731764Z",
+    "completeness": {
+      "parameters": true,
+      "environment": true,
+      "materials": false
+    },
+    "reproducible": false,
+    "https://mobyproject.org/buildkit@v1#metadata": {
+      "source": {
+        "locations": {
+          "step0": {},
+          "step1": {
+            "locations": [
+              {
+                "ranges": [
+                  {
+                    "start": {
+                      "line": 2
+                    },
+                    "end": {
+                      "line": 2
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          "step10": {
+            "locations": [
+              {
+                "ranges": [
+                  {
+                    "start": {
+                      "line": 15
+                    },
+                    "end": {
+                      "line": 15
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          "step2": {},
+          "step3": {
+            "locations": [
+              {
+                "ranges": [
+                  {
+                    "start": {
+                      "line": 3
+                    },
+                    "end": {
+                      "line": 3
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          "step4": {
+            "locations": [
+              {
+                "ranges": [
+                  {
+                    "start": {
+                      "line": 4
+                    },
+                    "end": {
+                      "line": 4
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          "step5": {
+            "locations": [
+              {
+                "ranges": [
+                  {
+                    "start": {
+                      "line": 7
+                    },
+                    "end": {
+                      "line": 7
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          "step6": {
+            "locations": [
+              {
+                "ranges": [
+                  {
+                    "start": {
+                      "line": 8
+                    },
+                    "end": {
+                      "line": 8
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          "step7": {
+            "locations": [
+              {
+                "ranges": [
+                  {
+                    "start": {
+                      "line": 9
+                    },
+                    "end": {
+                      "line": 9
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          "step8": {
+            "locations": [
+              {
+                "ranges": [
+                  {
+                    "start": {
+                      "line": 13
+                    },
+                    "end": {
+                      "line": 13
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          "step9": {
+            "locations": [
+              {
+                "ranges": [
+                  {
+                    "start": {
+                      "line": 14
+                    },
+                    "end": {
+                      "line": 14
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "infos": [
+          {
+            "filename": "Dockerfile",
+            "language": "Dockerfile",
+            "data": "RlJPTSBidXN5Ym94OjEuMzcgQVMgYmFzZQpXT1JLRElSIC9hcHAKQ09QWSBhLnR4dCAuLwpSVU4gY2F0IGEudHh0ID4gYS5vdXQKCkZST00gYnVzeWJveDoxLjM3IEFTIGRlcHMKV09SS0RJUiAvZGVwcwpDT1BZIGIudHh0IC4vClJVTiB3YyAtYyBiLnR4dCA+IGIub3V0CgpGUk9NIGJhc2UgQVMgZmluYWwKQVJHIENCX0FSRz1zeW50aGV0aWMtZGVmYXVsdApDT1BZIC0tZnJvbT1kZXBzIC9kZXBzL2Iub3V0IC4vCkNPUFkgYy50eHQgLi8KUlVOIGVjaG8gIiRDQl9BUkciIHwgd2MgLWMgPiBhcmcubGVuICYmIGNhdCBjLnR4dAo=",
+            "llbDefinition": [
+              {
+                "id": "step0",
+                "op": {
+                  "Op": {
+                    "source": {
+                      "identifier": "local://dockerfile",
+                      "attrs": {
+                        "local.differ": "none",
+                        "local.followpaths": "[\"Dockerfile\",\"Dockerfile.dockerignore\",\"dockerfile\"]",
+                        "local.sharedkeyhint": "dockerfile"
+                      }
+                    }
+                  },
+                  "constraints": {}
+                }
+              },
+              {
+                "id": "step1",
+                "op": {
+                  "Op": {}
+                },
+                "inputs": [
+                  "step0:0"
+                ]
+              }
+            ],
+            "digestMapping": {
+              "sha256:2acee1dd6b62406c5419fc81b47f59c59c56118d75132ec0a7989ada2e22fa62": "step1",
+              "sha256:498bda2f6844e24c64eb53b36aae6b05d35679c08d9b773ececf1aaf160e92f2": "step0"
+            }
+          }
+        ]
+      },
+      "layers": {
+        "step0:0": [
+          [
+            {
+              "mediaType": "application/vnd.oci.image.layer.v1.tar+gzip",
+              "digest": "sha256:68fe9bff2ad4ad46da3e58db03faa64eb73c0ff16d546b0c42539eaa9854cb7f",
+              "size": 2211514
+            }
+          ]
+        ]
+      },
+      "sysUsage": [
+        {
+          "timestamp": "2026-12-08T22:51:40.698523438Z",
+          "cpuStat": {
+            "user": 268.38,
+            "nice": 0,
+            "system": 110.39,
+            "idle": 7136.89,
+            "iowait": 106.11,
+            "irq": 0,
+            "softirq": 9.42,
+            "steal": 7.11,
+            "guest": 0,
+            "guestNice": 0
+          },
+          "procStat": {
+            "contextSwitches": 7884631,
+            "processCreated": 52332,
+            "processesRunning": 4
+          },
+          "memoryStat": {
+            "total": 16473384,
+            "free": 11178052,
+            "available": 15154196,
+            "buffers": 469712,
+            "cached": 3351292,
+            "active": 1831436,
+            "inactive": 2768560,
+            "swap": 0,
+            "dirty": 0,
+            "writeback": 0,
+            "slab": 548432
+          },
+          "cpuPressure": {
+            "some": {
+              "avg10": 0.29,
+              "avg60": 0.13,
+              "avg300": 0.9,
+              "total": 26298552
+            },
+            "full": {
+              "avg10": 0,
+              "avg60": 0,
+              "avg300": 0,
+              "total": 0
+            }
+          },
+          "memoryPressure": {
+            "some": {
+              "avg10": 0,
+              "avg60": 0,
+              "avg300": 0,
+              "total": 0
+            },
+            "full": {
+              "avg10": 0,
+              "avg60": 0,
+              "avg300": 0,
+              "total": 0
+            }
+          },
+          "ioPressure": {
+            "some": {
+              "avg10": 0,
+              "avg60": 0.01,
+              "avg300": 0.62,
+              "total": 34622607
+            },
+            "full": {
+              "avg10": 0,
+              "avg60": 0.01,
+              "avg300": 0.51,
+              "total": 31894689
+            }
+          }
+        }
+      ]
+    }
+  }
+}
