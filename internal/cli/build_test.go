@@ -11,6 +11,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -18,6 +19,7 @@ import (
 	"github.com/omerozkilic/cacheblame/internal/testutil/fakebuildx"
 	"github.com/omerozkilic/cacheblame/internal/testutil/golden"
 	"github.com/omerozkilic/cacheblame/internal/testutil/reportschema"
+	"github.com/omerozkilic/cacheblame/pkg/buildcontext"
 	"github.com/omerozkilic/cacheblame/pkg/buildx"
 	"github.com/omerozkilic/cacheblame/pkg/dockerfile"
 	"github.com/omerozkilic/cacheblame/pkg/report"
@@ -45,15 +47,23 @@ type buildEnv struct {
 	runner   *fakebuildx.Runner
 	runErr   error
 	rngState uint64
+	scans    atomic.Int32 // context scans started
 }
 
 func newBuildEnv(t *testing.T, caseName string, builds ...string) *buildEnv {
+	t.Helper()
+	return newCaseEnv(t, filepath.Join("testdata", "build", caseName), builds...)
+}
+
+// newCaseEnv is newBuildEnv for the case directory caseDir, relative to the
+// package directory.
+func newCaseEnv(t *testing.T, caseDir string, builds ...string) *buildEnv {
 	t.Helper()
 	pkgDir, err := os.Getwd()
 	if err != nil {
 		t.Fatal(err)
 	}
-	caseDir := filepath.Join(pkgDir, "testdata", "build", caseName)
+	caseDir = filepath.Join(pkgDir, caseDir)
 	root := t.TempDir()
 	proj := filepath.Join(root, "proj")
 	if err := os.CopyFS(proj, os.DirFS(filepath.Join(caseDir, "project"))); err != nil {
@@ -93,6 +103,10 @@ func (e *buildEnv) deps() *deps {
 		isTTY:    e.isTTY,
 		git: func(context.Context, string, ...string) ([]byte, error) {
 			return nil, errors.New("not a git repository")
+		},
+		scan: func(ctx context.Context, root string, opt buildcontext.ScanOptions) (*buildcontext.Table, buildcontext.Stats, error) {
+			e.scans.Add(1)
+			return buildcontext.Scan(ctx, root, opt)
 		},
 	}
 }

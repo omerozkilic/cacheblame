@@ -9,7 +9,7 @@
 //	<b>.history.json      `docker buildx history inspect <ref> --format json`
 //	<b>.provenance.json   `docker buildx history inspect attachment <ref> <digest>`
 //	<b>.historylogs.rawjson  `docker buildx history logs <ref> --progress=rawjson`
-//	historyls.json        `docker buildx history ls --format json`
+//	historyls.json        `docker buildx history ls --format json`, newest first
 //
 // where <b> names a build ("b1", "b2", …). Each Stream call of a
 // `buildx build` replays the next build of Runner.Builds.
@@ -72,6 +72,9 @@ type Runner struct {
 	InspectOut string
 	// NoHistory makes every `docker buildx history` call fail.
 	NoHistory bool
+	// Evicted lists record ids BuildKit no longer holds: `history ls`
+	// omits them and the other history commands answer "no record found".
+	Evicted []string
 	// ExitCode, when non-nil, replaces the scenario's exit code of every
 	// build; NoVertex replays nothing (buildx failed before the build).
 	ExitCode *int
@@ -213,7 +216,7 @@ func (r *Runner) history(pos []string) ([]byte, []byte, error) {
 		if err != nil {
 			return nil, []byte("ERROR: no records"), errors.New("exit status 1")
 		}
-		return b, nil, nil
+		return r.dropEvicted(b), nil, nil
 	case pos[0] == "inspect" && len(pos) >= 3 && pos[1] == "attachment":
 		b, ok := r.byRef(pos[2])
 		if !ok {
@@ -272,6 +275,9 @@ func (r *Runner) byRef(ref string) (string, bool) {
 	if i := strings.LastIndex(ref, "/"); i >= 0 {
 		ref = ref[i+1:]
 	}
+	if slices.Contains(r.Evicted, ref) {
+		return "", false
+	}
 	matches, _ := filepath.Glob(filepath.Join(r.Dir, "*.history.json"))
 	for _, m := range matches {
 		b := strings.TrimSuffix(filepath.Base(m), ".history.json")
@@ -280,6 +286,20 @@ func (r *Runner) byRef(ref string) (string, bool) {
 		}
 	}
 	return "", false
+}
+
+// dropEvicted removes the lines of evicted records from a history list.
+func (r *Runner) dropEvicted(list []byte) []byte {
+	var out []byte
+	for _, line := range bytes.SplitAfter(list, []byte("\n")) {
+		evicted := slices.ContainsFunc(r.Evicted, func(id string) bool {
+			return bytes.Contains(line, []byte("/"+id+`"`))
+		})
+		if !evicted {
+			out = append(out, line...)
+		}
+	}
+	return out
 }
 
 // Stream replays the next build: its rawjson lines go to stderrLine, its

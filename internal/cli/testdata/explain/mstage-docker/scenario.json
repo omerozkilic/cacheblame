@@ -1,0 +1,19 @@
+{
+  "builder": {
+    "name": "default",
+    "node": "default",
+    "driver": "docker",
+    "buildkitVersion": "v0.34.2"
+  },
+  "builds": {
+    "b1": {
+      "exitCode": 0
+    },
+    "b2": {
+      "exitCode": 0
+    },
+    "b3": {
+      "exitCode": 0
+    }
+  }
+}

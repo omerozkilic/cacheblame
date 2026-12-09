@@ -87,3 +87,35 @@ func TestStdoutExitCodeAndRefs(t *testing.T) {
 		t.Fatalf("ref file: %v", err)
 	}
 }
+
+func TestHistoryListLogsAndEviction(t *testing.T) {
+	r := New("../../cli/testdata/explain/mstage-docker")
+	ctx := context.Background()
+	out, _, err := r.Output(ctx, []string{"buildx", "history", "ls", "--format", "json"})
+	if err != nil || !strings.Contains(string(out), "default/default/unwwf3ofnu0lhow3ipz5psh1n") {
+		t.Fatalf("history ls = %q, %v", out, err)
+	}
+	_, logs, err := r.Output(ctx, []string{"buildx", "history", "logs", "--builder", "default", "unwwf3ofnu0lhow3ipz5psh1n", "--progress=rawjson"})
+	if err != nil || !bytes.Contains(logs, []byte(`"vertexes"`)) {
+		t.Fatalf("history logs = %.80q, %v", logs, err)
+	}
+
+	r.Evicted = []string{"unwwf3ofnu0lhow3ipz5psh1n"}
+	for _, args := range [][]string{
+		{"buildx", "history", "inspect", "--builder", "default", "unwwf3ofnu0lhow3ipz5psh1n", "--format", "json"},
+		{"buildx", "history", "inspect", "attachment", "unwwf3ofnu0lhow3ipz5psh1n", "sha256:x"},
+		{"buildx", "history", "logs", "unwwf3ofnu0lhow3ipz5psh1n", "--progress=rawjson"},
+	} {
+		_, stderr, err := r.Output(ctx, args)
+		if err == nil || !strings.Contains(string(stderr), "no record found") {
+			t.Fatalf("%q on an evicted record = %q, %v; want not found", args, stderr, err)
+		}
+	}
+	out, _, err = r.Output(ctx, []string{"buildx", "history", "ls", "--format", "json"})
+	if err != nil || strings.Contains(string(out), "unwwf3ofnu0lhow3ipz5psh1n") {
+		t.Fatalf("history ls lists an evicted record: %q, %v", out, err)
+	}
+	if _, _, err := r.Output(ctx, []string{"buildx", "history", "inspect", "s9bzj4kiwe6cxd420kr2so5bn"}); err != nil {
+		t.Fatalf("other records stay: %v", err)
+	}
+}

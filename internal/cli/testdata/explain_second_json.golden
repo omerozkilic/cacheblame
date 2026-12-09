@@ -1,0 +1,240 @@
+{
+  "kind": "cacheblame.report",
+  "schemaVersion": 1,
+  "tool": {
+    "name": "cacheblame",
+    "version": "v1.2.3"
+  },
+  "command": "explain",
+  "status": "miss",
+  "mode": "simple",
+  "inputs": {
+    "context": ".",
+    "dockerfile": "Dockerfile",
+    "buildArgs": [
+      "CB_ARG"
+    ]
+  },
+  "build": {
+    "ref": "default/default/unwwf3ofnu0lhow3ipz5psh1n",
+    "builder": {
+      "name": "default",
+      "node": "default",
+      "driver": "docker",
+      "buildkitVersion": "v0.34.2"
+    },
+    "startedAt": "2026-12-08T22:41:19Z",
+    "completedAt": "2026-12-08T22:41:20Z",
+    "duration": "PT0S",
+    "durationMs": 287,
+    "fingerprint": "20261208T224119Z-1490066b"
+  },
+  "baseline": {
+    "kind": "previous-local-build",
+    "id": "20261208T224119Z-6ae6783f",
+    "createdAt": "2026-12-08T22:41:19Z",
+    "builder": {
+      "name": "default",
+      "node": "default",
+      "driver": "docker",
+      "buildkitVersion": "v0.34.2"
+    },
+    "buildRef": "default/default/s9bzj4kiwe6cxd420kr2so5bn",
+    "cacheSource": {
+      "type": "builder",
+      "name": "default"
+    },
+    "tiedBy": "same-builder",
+    "fingerprintSchemaVersion": 1
+  },
+  "trace": {
+    "source": "history",
+    "steps": 11,
+    "cached": 6,
+    "executed": 5,
+    "failed": 0,
+    "notRun": 0,
+    "duration": "PT0S",
+    "durationMs": 284
+  },
+  "firstMiss": {
+    "step": 7,
+    "of": 13,
+    "stage": "deps",
+    "stageStep": 3,
+    "instruction": "COPY b.txt ./",
+    "location": {
+      "file": "Dockerfile",
+      "line": 8,
+      "endLine": 8
+    },
+    "durationMs": 3
+  },
+  "summary": {
+    "findings": 0,
+    "bySeverity": {
+      "error": 0,
+      "warning": 0,
+      "note": 0
+    },
+    "causes": 2,
+    "causesBySeverity": {
+      "error": 0,
+      "warning": 0,
+      "note": 2
+    }
+  },
+  "causes": [
+    {
+      "code": "CB001",
+      "title": "File content changed",
+      "severity": "note",
+      "confidence": "likely",
+      "summary": "COPY b.txt ./ on line 8 missed because the content of 1 file changed: b.txt",
+      "location": {
+        "file": "Dockerfile",
+        "line": 8,
+        "endLine": 8
+      },
+      "evidence": {
+        "paths": [
+          "b.txt"
+        ],
+        "total": 1
+      },
+      "docs": "https://github.com/omerozkilic/cacheblame/blob/main/docs/codes/CB001.md",
+      "step": 7
+    },
+    {
+      "code": "CB101",
+      "title": "Upstream stage changed",
+      "severity": "note",
+      "confidence": "likely",
+      "summary": "COPY --from=deps on line 13 missed because stage deps produced different files after its miss at step 7",
+      "location": {
+        "file": "Dockerfile",
+        "line": 13,
+        "endLine": 13
+      },
+      "related": [
+        {
+          "file": "Dockerfile",
+          "line": 8,
+          "endLine": 8,
+          "role": "upstream-miss"
+        }
+      ],
+      "evidence": {
+        "upstreamStage": "deps",
+        "via": "copy-from",
+        "upstreamStep": 7,
+        "sources": [
+          "/deps/b.out"
+        ]
+      },
+      "docs": "https://github.com/omerozkilic/cacheblame/blob/main/docs/codes/CB101.md",
+      "step": 11
+    }
+  ],
+  "consequences": {
+    "rerunSteps": [
+      8,
+      11,
+      12,
+      13
+    ],
+    "stages": [
+      "deps",
+      "final"
+    ],
+    "steps": [
+      {
+        "step": 8,
+        "of": 13,
+        "stage": "deps",
+        "stageStep": 4,
+        "instruction": "RUN wc -c b.txt > b.out",
+        "location": {
+          "file": "Dockerfile",
+          "line": 9,
+          "endLine": 9
+        },
+        "durationMs": 122,
+        "because": {
+          "kind": "parent-step",
+          "step": 7
+        }
+      },
+      {
+        "step": 11,
+        "of": 13,
+        "stage": "final",
+        "stageStep": 3,
+        "instruction": "COPY --from=deps /deps/b.out ./",
+        "location": {
+          "file": "Dockerfile",
+          "line": 13,
+          "endLine": 13
+        },
+        "durationMs": 3,
+        "because": {
+          "kind": "upstream-stage",
+          "step": 7,
+          "stage": "deps",
+          "code": "CB101"
+        }
+      },
+      {
+        "step": 12,
+        "of": 13,
+        "stage": "final",
+        "stageStep": 4,
+        "instruction": "COPY c.txt ./",
+        "location": {
+          "file": "Dockerfile",
+          "line": 14,
+          "endLine": 14
+        },
+        "durationMs": 5,
+        "because": {
+          "kind": "parent-step",
+          "step": 11
+        }
+      },
+      {
+        "step": 13,
+        "of": 13,
+        "stage": "final",
+        "stageStep": 5,
+        "instruction": "RUN echo \"$CB_ARG\" | wc -c > arg.len && cat c.txt",
+        "location": {
+          "file": "Dockerfile",
+          "line": 15,
+          "endLine": 15
+        },
+        "durationMs": 117,
+        "because": {
+          "kind": "parent-step",
+          "step": 12
+        }
+      }
+    ]
+  },
+  "estimatedLoss": {
+    "duration": "PT0S",
+    "durationMs": 250,
+    "wallClock": "PT0S",
+    "wallClockMs": 250,
+    "steps": [
+      7,
+      8,
+      11,
+      12,
+      13
+    ],
+    "method": "rerun-step-durations",
+    "note": "Time the re-run steps took in this build. Cache hits would have taken close to zero, so this is an upper bound of the time a hit would have saved."
+  },
+  "findings": [],
+  "notices": []
+}

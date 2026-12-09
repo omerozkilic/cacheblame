@@ -56,6 +56,7 @@ func newRootCmd(info buildinfo.Info, stdout, stderr io.Writer, d *deps) *cobra.C
 	root.Flags().BoolP("version", "v", false, "version for cacheblame")
 	root.SetHelpCommand(newHelpCmd(root))
 	root.AddCommand(newLintCmd(info), newVersionCmd(info), newBuildCmd(info, d))
+	root.AddCommand(newExplainCmd(info, d))
 	return root
 }
 

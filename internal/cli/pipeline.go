@@ -48,6 +48,8 @@ type deps struct {
 	cacheDir  string // the hash cache directory, "" when unknown
 	isTTY     bool   // stderr is a terminal
 	git       func(ctx context.Context, dir string, args ...string) ([]byte, error)
+	// scan hashes a build context; nil means buildcontext.Scan.
+	scan func(ctx context.Context, root string, opt buildcontext.ScanOptions) (*buildcontext.Table, buildcontext.Stats, error)
 }
 
 // productionDeps returns the real effects. Directories that cannot be
@@ -67,6 +69,7 @@ func productionDeps(stderr io.Writer) *deps {
 		cacheDir:  cacheDir,
 		isTTY:     isCharDevice(stderr),
 		git:       gitsource.RunGit,
+		scan:      buildcontext.Scan,
 	}
 }
 
@@ -85,9 +88,19 @@ func checkBuildxVersion(ctx context.Context, r buildx.Runner, minimum buildx.Ver
 		return err
 	}
 	if !v.AtLeast(minimum) {
-		return fmt.Errorf("cacheblame %s needs docker buildx %s or later, found %s", command, minimum, v)
+		return &buildxTooOldError{command: command, minimum: minimum, found: v}
 	}
 	return nil
+}
+
+// buildxTooOldError reports a docker buildx older than a command needs.
+type buildxTooOldError struct {
+	command        string
+	minimum, found buildx.Version
+}
+
+func (e *buildxTooOldError) Error() string {
+	return fmt.Sprintf("cacheblame %s needs docker buildx %s or later, found %s", e.command, e.minimum, e.found)
 }
 
 // project is the local Dockerfile, ignore file and context of a build,
@@ -113,6 +126,13 @@ type project struct {
 // openProject reads the Dockerfile at dockerfilePath ("" for the context's
 // default) and the ignore file of the context directory contextDir.
 func openProject(contextDir, dockerfilePath string) (*project, error) {
+	return openProjectSource(contextDir, dockerfilePath, nil)
+}
+
+// openProjectSource is openProject with the Dockerfile's contents given:
+// when src is not nil, the Dockerfile is not read from dockerfilePath and
+// need not exist there (explain parses the Dockerfile a build recorded).
+func openProjectSource(contextDir, dockerfilePath string, src []byte) (*project, error) {
 	cwd, err := os.Getwd()
 	if err != nil {
 		cwd = "" // absolute paths are then shown by base name only
@@ -134,14 +154,20 @@ func openProject(contextDir, dockerfilePath string) (*project, error) {
 	}
 	p.dockerfilePath = dockerfilePath
 	p.dockerfileDisplay = redact.DisplayPath(cwd, dockerfilePath)
-	src, err := os.ReadFile(dockerfilePath) //nolint:gosec // the user names the Dockerfile to build
-	if err != nil {
-		return nil, fmt.Errorf("cannot read Dockerfile %q: %w", p.dockerfileDisplay, pathlessError(err))
+	if src == nil {
+		if src, err = os.ReadFile(dockerfilePath); err != nil { //nolint:gosec // the user names the Dockerfile to build
+			return nil, fmt.Errorf("cannot read Dockerfile %q: %w", p.dockerfileDisplay, pathlessError(err))
+		}
+		if p.dockerfileReal, err = realPath(dockerfilePath); err != nil {
+			return nil, fmt.Errorf("cannot resolve Dockerfile %q: %w", p.dockerfileDisplay, pathlessError(err))
+		}
+	} else if p.dockerfileReal, err = realPath(dockerfilePath); err != nil {
+		// The recorded Dockerfile may be gone: key on its absolute path.
+		if p.dockerfileReal, err = filepath.Abs(dockerfilePath); err != nil {
+			return nil, fmt.Errorf("cannot resolve Dockerfile %q: %w", p.dockerfileDisplay, pathlessError(err))
+		}
 	}
 	p.dockerfileBytes = src
-	if p.dockerfileReal, err = realPath(dockerfilePath); err != nil {
-		return nil, fmt.Errorf("cannot resolve Dockerfile %q: %w", p.dockerfileDisplay, pathlessError(err))
-	}
 	if p.file, err = dockerfile.Parse(p.dockerfileDisplay, src); err != nil {
 		return nil, err
 	}
@@ -275,7 +301,11 @@ func startScan(ctx context.Context, p *project, d *deps, noHashCache bool) (wait
 		if !noHashCache && d.cacheDir != "" {
 			cache, _ = buildcontext.OpenHashCache(d.cacheDir, p.contextReal, d.now)
 		}
-		tbl, _, err := buildcontext.Scan(ctx, p.contextReal, buildcontext.ScanOptions{
+		scan := d.scan
+		if scan == nil {
+			scan = buildcontext.Scan
+		}
+		tbl, _, err := scan(ctx, p.contextReal, buildcontext.ScanOptions{
 			Ignore: p.ignore, GOOS: d.goos, Now: d.now, Cache: cache,
 		})
 		if err == nil && cache != nil {
@@ -472,6 +502,21 @@ type analysis struct {
 
 	table   *buildcontext.Table
 	notices []report.Notice
+
+	// explain: current, when set, is the build's stored fingerprint, which
+	// is reused instead of fingerprinting the working tree and is not
+	// stored again; mapping, when set, replaces mapping the trace's
+	// vertices; changedSinceBuild lists the context paths modified after
+	// the build completed.
+	explain           bool
+	current           *fingerprint.Fingerprint
+	mapping           *trace.Mapping
+	changedSinceBuild []string
+}
+
+// keyID is the store key of the build (design §4.3).
+func (a *analysis) keyID(d *deps) string {
+	return store.KeyID(a.project.contextReal, a.project.dockerfileReal, a.options.Target, a.platform, d.goos)
 }
 
 // run fingerprints the build, selects its baseline, explains it and
@@ -503,9 +548,14 @@ func (a *analysis) run(ctx context.Context, d *deps, rs *recordStore) (*report.R
 		b.DurationMs = a.completedAt.Sub(*a.startedAt).Milliseconds()
 		b.Duration = report.FormatDuration(b.DurationMs)
 	}
-	src, err := gitsource.Read(ctx, p.contextReal, d.git)
-	if err != nil {
-		return nil, err
+	var src *report.Source
+	if a.current != nil {
+		src = a.current.Source
+	} else {
+		var err error
+		if src, err = gitsource.Read(ctx, p.contextReal, d.git); err != nil {
+			return nil, err
+		}
 	}
 	b.Source = src
 
@@ -518,23 +568,83 @@ func (a *analysis) run(ctx context.Context, d *deps, rs *recordStore) (*report.R
 	if err != nil {
 		return nil, err
 	}
-	mapping := trace.Map(a.trace, plan, a.provenance)
+	var mapping trace.Mapping
+	if a.mapping != nil {
+		mapping = *a.mapping
+	} else {
+		mapping = trace.Map(a.trace, plan, a.provenance)
+	}
 	roots := trace.MissRoots(a.trace, mapping)
 
 	started := d.now()
 	if a.startedAt != nil {
 		started = *a.startedAt
 	}
+	keyID := a.keyID(d)
+	fp := a.current
+	if fp == nil {
+		if fp, err = a.fingerprint(d, rs, plan, mapping, started, src); err != nil {
+			return nil, err
+		}
+	}
+
+	firstMiss := 0
+	if len(roots) > 0 {
+		firstMiss = roots[0].Step
+	}
+	sel, selNotices := rs.baseline(ctx, keyID, store.Query{
+		StartedAt:     started,
+		Builder:       a.builder.Name,
+		Node:          a.builder.Node,
+		CacheImports:  a.cacheImports,
+		FirstMissStep: firstMiss,
+	})
+	notices = append(notices, selNotices...)
+
+	in := analyze.Input{
+		Command: a.command, Tool: a.tool, Inputs: inputs, Build: b,
+		Current: fp, Baseline: sel,
+		Trace: a.trace, Mapping: mapping, Roots: roots, Plan: plan, File: p.file, Ignore: p.ignore,
+		Failed: a.failed, NoCache: a.noCache, Notices: notices,
+		Explain: a.explain, ChangedSinceBuild: a.changedSinceBuild,
+	}
+	if sel.Baseline == nil {
+		in.Lint, in.LintNotices = a.lint(ctx)
+	}
+	if rs.st != nil {
+		in.Build.Fingerprint = fp.ID
+	}
+	r := analyze.Run(in)
+
+	if rs.st != nil && a.current == nil {
+		if err := rs.st.Put(ctx, fp); err != nil {
+			r.Build.Fingerprint = ""
+			r.Notices = append(r.Notices, incomplete("this build could not be recorded ("+pathlessError(err).Error()+
+				"), so the next build cannot be compared with it"))
+		}
+	}
+	if r.Build.Fingerprint == "" {
+		notRecorded(r, rs.loc.Kind == store.KindNone)
+	}
+	return r, nil
+}
+
+// fingerprint fingerprints the build with the store's key.
+func (a *analysis) fingerprint(d *deps, rs *recordStore, plan *dockerfile.Plan, mapping trace.Mapping,
+	started time.Time, src *report.Source) (*fingerprint.Fingerprint, error) {
+	p := a.project
+	keyID := a.keyID(d)
+	opt := a.options
+	opt.Platform = a.platform
 	id, err := recordID(started, d.rand)
 	if err != nil {
 		return nil, err
 	}
-	keyID := store.KeyID(p.contextReal, p.dockerfileReal, opt.Target, a.platform, d.goos)
 	outcome := "succeeded"
 	if a.failed {
 		outcome = "failed"
 	}
-	fp, err := fingerprint.Build(fingerprint.BuildInput{
+	return fingerprint.Build(fingerprint.BuildInput{
 		File:            p.file,
 		Plan:            plan,
 		Options:         opt,
@@ -562,48 +672,6 @@ func (a *analysis) run(ctx context.Context, d *deps, rs *recordStore) (*report.R
 		Trace:       mapping.Steps,
 		TraceSource: a.traceSource,
 	})
-	if err != nil {
-		return nil, err
-	}
-
-	firstMiss := 0
-	if len(roots) > 0 {
-		firstMiss = roots[0].Step
-	}
-	sel, selNotices := rs.baseline(ctx, keyID, store.Query{
-		StartedAt:     started,
-		Builder:       a.builder.Name,
-		Node:          a.builder.Node,
-		CacheImports:  a.cacheImports,
-		FirstMissStep: firstMiss,
-	})
-	notices = append(notices, selNotices...)
-
-	in := analyze.Input{
-		Command: a.command, Tool: a.tool, Inputs: inputs, Build: b,
-		Current: fp, Baseline: sel,
-		Trace: a.trace, Mapping: mapping, Roots: roots, Plan: plan, File: p.file, Ignore: p.ignore,
-		Failed: a.failed, NoCache: a.noCache, Notices: notices,
-	}
-	if sel.Baseline == nil {
-		in.Lint, in.LintNotices = a.lint(ctx)
-	}
-	if rs.st != nil {
-		in.Build.Fingerprint = fp.ID
-	}
-	r := analyze.Run(in)
-
-	if rs.st != nil {
-		if err := rs.st.Put(ctx, fp); err != nil {
-			r.Build.Fingerprint = ""
-			r.Notices = append(r.Notices, incomplete("this build could not be recorded ("+pathlessError(err).Error()+
-				"), so the next build cannot be compared with it"))
-		}
-	}
-	if r.Build.Fingerprint == "" {
-		notRecorded(r, rs.loc.Kind == store.KindNone)
-	}
-	return r, nil
 }
 
 // lint returns the lint findings and notices of the project, which a first
