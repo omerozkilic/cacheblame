@@ -1,0 +1,11 @@
+{
+  "description": "explain finds CB001 in builds run with plain docker buildx build, without changing the build command.",
+  "steps": [
+    {"docker": ["buildx", "build", "--build-arg", "CB_SENTINEL=@SENTINEL@", "-o", "type=cacheonly", "."], "exitCode": 0},
+    {"cacheblame": ["explain", "--format", "json", "--redact", "on"], "exitCode": 0},
+    {"mutate": [{"op": "write", "path": "app/a.txt", "content": "v2\n"}]},
+    {"docker": ["buildx", "build", "--build-arg", "CB_SENTINEL=@SENTINEL@", "-o", "type=cacheonly", "."], "exitCode": 0},
+    {"cacheblame": ["explain", "--format", "json", "--redact", "on"], "exitCode": 0, "expect": true}
+  ],
+  "expectCauses": [{"code": "CB001", "step": 5, "confidence": "likely"}]
+}
