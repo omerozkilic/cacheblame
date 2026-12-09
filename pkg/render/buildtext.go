@@ -26,8 +26,11 @@ func buildText(w io.Writer, r *report.Report, opt Options) error {
 		head.WriteString(hitLine(r))
 		head.WriteString("\n")
 	case r.Status == report.StatusBuildFailed:
-		head.WriteString(stepLine("build failed", r.FirstMiss))
+		head.WriteString(stepLine("build failed", r.FailedStep))
 		head.WriteString("\n")
+		if r.FirstMiss != nil && (r.FailedStep == nil || r.FirstMiss.Step != r.FailedStep.Step) {
+			head.WriteString("  " + stepLine("first cache miss", r.FirstMiss) + "\n")
+		}
 		if firstRun {
 			head.WriteString("  " + noBaselineLine + "\n")
 		}

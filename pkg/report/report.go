@@ -45,7 +45,7 @@ const (
 )
 
 // Report is one cacheblame report. Mode, Build, Baseline, Trace, FirstMiss,
-// Causes, Consequences and EstimatedLoss belong to build and explain; they
+// FailedStep, Causes, Consequences and EstimatedLoss belong to build and explain; they
 // are absent from lint reports, so lint output is unchanged.
 type Report struct {
 	Kind          string        `json:"kind"`
@@ -59,7 +59,11 @@ type Report struct {
 	Baseline      *Baseline     `json:"baseline,omitempty"`
 	Trace         *TraceSummary `json:"trace,omitempty"`
 	FirstMiss     *StepRef      `json:"firstMiss,omitempty"`
-	Summary       Summary       `json:"summary"`
+	// FailedStep is the step whose command failed. It is set only when the
+	// status is build-failed and the failing step is known; it can come after
+	// FirstMiss.
+	FailedStep *StepRef `json:"failedStep,omitempty"`
+	Summary    Summary  `json:"summary"`
 	// Causes is nil for lint (absent) and non-nil for build and explain, so
 	// that an empty list encodes as [].
 	Causes        []Cause       `json:"causes,omitzero"`

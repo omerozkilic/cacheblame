@@ -125,6 +125,12 @@ func Run(in Input) *report.Report {
 		ref := c.stepRef(roots[0].Step)
 		r.FirstMiss = &ref
 	}
+	if r.Status == report.StatusBuildFailed && in.Plan != nil {
+		if s, ok := c.failedStep(); ok {
+			ref := c.stepRef(s)
+			r.FailedStep = &ref
+		}
+	}
 
 	firstRun := in.Baseline.Baseline == nil
 	if firstRun {
@@ -443,4 +449,16 @@ func (c *ruleCtx) fromText(r dockerfile.Range) string {
 // fingerprint records.
 func maskedInstruction(in *dockerfile.Instruction) string {
 	return redact.Credentials(redact.Instruction(in.Kind, strings.TrimSpace(in.Original)))
+}
+
+// failedStep returns the lowest mapped step that failed. BuildKit cancels
+// the steps running beside it, which are not run, not failed.
+func (c *ruleCtx) failedStep() (int, bool) {
+	step := 0
+	for _, s := range c.in.Mapping.Steps {
+		if s.Failed && (step == 0 || s.Step < step) {
+			step = s.Step
+		}
+	}
+	return step, step != 0
 }

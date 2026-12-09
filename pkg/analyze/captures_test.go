@@ -310,6 +310,9 @@ func TestCapturesFailedBuild(t *testing.T) {
 	if failed < 0 || m.Steps[failed].Step != 5 {
 		t.Errorf("failed step = %v, want 5", m.Steps)
 	}
+	if r.FailedStep == nil || r.FailedStep.Step != 5 || !strings.HasPrefix(r.FailedStep.Instruction, "RUN ") {
+		t.Errorf("failedStep = %+v, want step 5 (the failing RUN)", r.FailedStep)
+	}
 	if r.Trace.Failed != 1 || r.Trace.NotRun != 2 {
 		t.Errorf("trace = %+v, want 1 failed and 2 not run", r.Trace)
 	}
