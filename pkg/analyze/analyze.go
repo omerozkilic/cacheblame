@@ -66,15 +66,15 @@ type causeRule interface {
 	Explain(c *ruleCtx, root trace.Root, d StepDiff) []report.Cause
 }
 
-// causeRules are applied to every miss root in order. T23 and T24 append
-// one entry each.
+// causeRules are applied to every miss root in order.
 var causeRules = []causeRule{
 	contextRule{},
+	instructionRule{}, upstreamRule{},
 }
 
 // fallbackRule explains a root that no rule in causeRules explained (CB900,
 // T24). A root still unexplained adds an analysis-incomplete notice.
-var fallbackRule causeRule
+var fallbackRule causeRule = unknownRule{}
 
 // ruleCtx is what rules see of one analysis.
 type ruleCtx struct {
