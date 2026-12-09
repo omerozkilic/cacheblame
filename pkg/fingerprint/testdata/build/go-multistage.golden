@@ -1,0 +1,428 @@
+{
+  "kind": "cacheblame.fingerprint",
+  "schemaVersion": 1,
+  "id": "20261208T102001Z-b71e04d2",
+  "tool": {
+    "name": "cacheblame",
+    "version": "v0.2.0"
+  },
+  "digestKey": {
+    "alg": "hmac-sha256",
+    "id": "k1:d62cdb5be2d62647"
+  },
+  "algorithms": {
+    "file": "cb-file/1",
+    "instruction": "cb-instr/1",
+    "value": "cb-value/1"
+  },
+  "key": {
+    "id": "0123456789abcdef0123456789abcdef",
+    "target": "runtime",
+    "platform": "linux/amd64"
+  },
+  "source": {
+    "vcs": "git",
+    "commit": "0000000000000000000000000000000000000001",
+    "ref": "refs/heads/main",
+    "dirty": false
+  },
+  "build": {
+    "ref": "default/default/rshc4i1wmfblh36fz66p34f6d",
+    "startedAt": "2026-12-08T10:20:01Z",
+    "completedAt": "2026-12-08T10:20:10Z",
+    "outcome": "succeeded",
+    "builder": {
+      "name": "default",
+      "node": "default",
+      "driver": "docker",
+      "buildkitVersion": "v0.34.2"
+    },
+    "dockerfile": {
+      "path": "Dockerfile",
+      "digest": "hmac:cfe7712f67d479bd4b1fa81dcc9f93f72d1e93c75214c462e98d9f8dc8f54070",
+      "syntax": "docker/dockerfile:1"
+    },
+    "ignoreFile": {
+      "path": ".dockerignore",
+      "digest": "hmac:be16405ba899a650f69a484f5bda545cfe85787702c0ddb56c469ecd356e5080"
+    },
+    "cacheImports": [],
+    "cacheExports": [],
+    "noCache": false,
+    "args": {
+      "GO_VERSION": {
+        "digest": "hmac:e466476410a727845b8b4d555a8a8c173c554e76c50071ca0422c90b3d64950c",
+        "origin": "default"
+      },
+      "VERSION": {
+        "digest": "hmac:f1d4b4b85a38880086cd1263676e1e3e0bbbcff4b89c4557d1669c4a0722076c",
+        "origin": "cli"
+      }
+    },
+    "namedContexts": []
+  },
+  "context": {
+    "root": "hmac:b04372c035cf1ec5c4c8f658d14e8f66eb41d2129413f27c72c229481c0d2890",
+    "hash": "sha256-64",
+    "count": 10,
+    "dirs": {
+      "": {
+        "m": 0,
+        "f": [
+          [
+            ".dockerignore",
+            420,
+            6,
+            "f0c82bb71096c89f"
+          ],
+          [
+            "Dockerfile",
+            420,
+            540,
+            "5e413924d0a3ba0c"
+          ],
+          [
+            "modules.txt",
+            420,
+            33,
+            "269e5f41c1ca96bf"
+          ]
+        ]
+      },
+      "cmd/": {
+        "m": 493
+      },
+      "cmd/app/": {
+        "m": 493,
+        "f": [
+          [
+            "main.go",
+            420,
+            114,
+            "39c6c14c9e501e1a"
+          ]
+        ]
+      },
+      "internal/": {
+        "m": 493
+      },
+      "internal/greet/": {
+        "m": 493,
+        "f": [
+          [
+            "README.md",
+            420,
+            8,
+            "5520e9e9608b721d"
+          ],
+          [
+            "greet.go",
+            420,
+            106,
+            "5842e4b677dadd61"
+          ]
+        ]
+      }
+    }
+  },
+  "stages": [
+    {
+      "index": 0,
+      "name": "build",
+      "base": {
+        "written": "golang:${GO_VERSION}"
+      },
+      "steps": [
+        {
+          "step": 1,
+          "stageStep": 1,
+          "keyword": "FROM",
+          "location": {
+            "line": 4,
+            "endLine": 4
+          },
+          "instruction": {
+            "digest": "hmac:eae4d559919b0f48a29b51b2456ae64026c5606ef4df565b866fcbe7322224d2",
+            "display": "FROM golang:${GO_VERSION} AS build"
+          },
+          "values": {
+            "GO_VERSION": "hmac:e466476410a727845b8b4d555a8a8c173c554e76c50071ca0422c90b3d64950c"
+          }
+        },
+        {
+          "step": 2,
+          "stageStep": 2,
+          "keyword": "WORKDIR",
+          "location": {
+            "line": 5,
+            "endLine": 5
+          },
+          "instruction": {
+            "digest": "hmac:5ba430a63da8b0e11792ecbfc9463bb14b7b1353c331ebb824ae4238e4170cb9",
+            "display": "WORKDIR /src"
+          }
+        },
+        {
+          "step": 3,
+          "stageStep": 3,
+          "keyword": "ARG",
+          "location": {
+            "line": 6,
+            "endLine": 6
+          },
+          "instruction": {
+            "digest": "hmac:23a353c82e0ffd31387ad8396865be2a3c94b94d07bcb34e16feda140876f17a",
+            "display": "ARG VERSION=…"
+          },
+          "values": {
+            "VERSION": "hmac:f1d4b4b85a38880086cd1263676e1e3e0bbbcff4b89c4557d1669c4a0722076c"
+          }
+        },
+        {
+          "step": 4,
+          "stageStep": 4,
+          "keyword": "ENV",
+          "location": {
+            "line": 7,
+            "endLine": 7
+          },
+          "instruction": {
+            "digest": "hmac:eb44814901636d51fc8ec1c522cc5412512c715cf68fe1c7114e5531ebd07a91",
+            "display": "ENV CGO_ENABLED=… APP_VERSION=…"
+          },
+          "values": {
+            "APP_VERSION": "hmac:4eb816a12c366a3c751e900a720cc2a0dca3fcd863a291cfb208fa70544add43",
+            "CGO_ENABLED": "hmac:23f98a0d1a257fc3acc6f4aa0227f43fe761328606a82c9a51c4261fc11261ab"
+          }
+        },
+        {
+          "step": 5,
+          "stageStep": 5,
+          "keyword": "COPY",
+          "location": {
+            "line": 9,
+            "endLine": 9
+          },
+          "instruction": {
+            "digest": "hmac:436c4bbb27b110c6d6bdbe41a996d41d640a13a4415b3672c2ba0de7631eca64",
+            "display": "COPY modules.txt ./"
+          },
+          "inputs": {
+            "sources": [
+              {
+                "from": "context",
+                "patterns": [
+                  "modules.txt"
+                ]
+              }
+            ],
+            "selection": {
+              "selector": {
+                "src": [
+                  "modules.txt"
+                ],
+                "wildcard": false,
+                "parents": false,
+                "follow": true
+              },
+              "digest": "hmac:e4ade5ca59708dea533c15c0367dfea45e82465c8886049a937a227e138e3622"
+            }
+          }
+        },
+        {
+          "step": 6,
+          "stageStep": 6,
+          "keyword": "RUN",
+          "location": {
+            "line": 10,
+            "endLine": 10
+          },
+          "instruction": {
+            "digest": "hmac:d4521d4af1748fc67334dec3ad105904f3d82e86244caa130d6dbc2ca44e36af",
+            "display": "RUN cat modules.txt"
+          },
+          "values": {
+            "APP_VERSION": "hmac:4eb816a12c366a3c751e900a720cc2a0dca3fcd863a291cfb208fa70544add43",
+            "CGO_ENABLED": "hmac:23f98a0d1a257fc3acc6f4aa0227f43fe761328606a82c9a51c4261fc11261ab",
+            "VERSION": "hmac:f1d4b4b85a38880086cd1263676e1e3e0bbbcff4b89c4557d1669c4a0722076c"
+          }
+        },
+        {
+          "step": 7,
+          "stageStep": 7,
+          "keyword": "COPY",
+          "location": {
+            "line": 11,
+            "endLine": 11
+          },
+          "instruction": {
+            "digest": "hmac:b870bbe10afd15bf7abdf7d58214384af85e6d5ae8c29253aafd11fc42fa3891",
+            "display": "COPY --exclude=*.md cmd internal ./"
+          },
+          "inputs": {
+            "sources": [
+              {
+                "from": "context",
+                "patterns": [
+                  "cmd",
+                  "internal"
+                ]
+              }
+            ],
+            "selection": {
+              "selector": {
+                "src": [
+                  "cmd",
+                  "internal"
+                ],
+                "wildcard": false,
+                "exclude": [
+                  "*.md"
+                ],
+                "parents": false,
+                "follow": true
+              },
+              "digest": "hmac:06b65f74089eba47d3ff5d085a9bf5724c40abdb5213b0fb7396b903a3a5a1f5"
+            }
+          }
+        },
+        {
+          "step": 8,
+          "stageStep": 8,
+          "keyword": "RUN",
+          "location": {
+            "line": 12,
+            "endLine": 14
+          },
+          "instruction": {
+            "digest": "hmac:94f04fd0c10575392615610c317c3f5b29c8aad4458a48f6fc55322c348eb7fa",
+            "display": "RUN go build     -ldflags \"-X main.version=${VERSION}\"     -o /out/app ./cmd/app"
+          },
+          "values": {
+            "APP_VERSION": "hmac:4eb816a12c366a3c751e900a720cc2a0dca3fcd863a291cfb208fa70544add43",
+            "CGO_ENABLED": "hmac:23f98a0d1a257fc3acc6f4aa0227f43fe761328606a82c9a51c4261fc11261ab",
+            "VERSION": "hmac:f1d4b4b85a38880086cd1263676e1e3e0bbbcff4b89c4557d1669c4a0722076c"
+          }
+        }
+      ]
+    },
+    {
+      "index": 1,
+      "name": "runtime",
+      "base": {
+        "written": "alpine:3.20",
+        "resolved": "alpine:3.20",
+        "digest": "sha256:abababababababababababababababababababababababababababababababab"
+      },
+      "steps": [
+        {
+          "step": 9,
+          "stageStep": 1,
+          "keyword": "FROM",
+          "location": {
+            "line": 16,
+            "endLine": 16
+          },
+          "instruction": {
+            "digest": "hmac:3e7ae77d188c10dbeb5c1ba2b642a85f052c0f925226930674ced32a954a28f9",
+            "display": "FROM alpine:3.20 AS runtime"
+          }
+        },
+        {
+          "step": 10,
+          "stageStep": 2,
+          "keyword": "ARG",
+          "location": {
+            "line": 17,
+            "endLine": 17
+          },
+          "instruction": {
+            "digest": "hmac:cbe8d6ddf4db21c46aff12d2af1497dfad02f8cf7124840a25bc4d4096d37547",
+            "display": "ARG VERSION"
+          },
+          "values": {
+            "VERSION": "hmac:f1d4b4b85a38880086cd1263676e1e3e0bbbcff4b89c4557d1669c4a0722076c"
+          }
+        },
+        {
+          "step": 11,
+          "stageStep": 3,
+          "keyword": "LABEL",
+          "location": {
+            "line": 18,
+            "endLine": 18
+          },
+          "instruction": {
+            "digest": "hmac:137911b55a8eeafdc844244b649cfdd1c147e630278c4ac4ac90128b98cb0cf4",
+            "display": "LABEL org.opencontainers.image.version=$VERSION"
+          },
+          "values": {
+            "org.opencontainers.image.version": "hmac:86cbd312df92e8da0076ff4b6574fe345f378fc1623e18594cc505427c20e926"
+          }
+        },
+        {
+          "step": 12,
+          "stageStep": 4,
+          "keyword": "COPY",
+          "location": {
+            "line": 19,
+            "endLine": 19
+          },
+          "instruction": {
+            "digest": "hmac:32b79e4a69a094e46a1abc2ec25af46d929b1fa212b8627088171b93a0a7d600",
+            "display": "COPY --from=build /out/app /usr/local/bin/app"
+          },
+          "inputs": {
+            "sources": [
+              {
+                "from": "stage:build",
+                "patterns": [
+                  "/out/app"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "step": 13,
+          "stageStep": 5,
+          "keyword": "ENTRYPOINT",
+          "location": {
+            "line": 20,
+            "endLine": 20
+          },
+          "instruction": {
+            "digest": "hmac:6d6a10c5bd56223f9680bb3c0362b6ff7a02b94a2eb82c0dbd746e1a58dd62cc",
+            "display": "ENTRYPOINT [\"/usr/local/bin/app\"]"
+          }
+        }
+      ]
+    }
+  ],
+  "trace": {
+    "source": "rawjson",
+    "steps": [
+      {
+        "step": 1,
+        "cached": true,
+        "startedAt": "2026-12-08T10:20:02Z",
+        "durationMs": 0,
+        "error": false
+      },
+      {
+        "step": 9,
+        "cached": false,
+        "startedAt": "2026-12-08T10:20:02Z",
+        "durationMs": 300,
+        "error": false
+      },
+      {
+        "step": 10,
+        "cached": false,
+        "startedAt": "2026-12-08T10:20:02Z",
+        "durationMs": 4200,
+        "error": false
+      }
+    ]
+  }
+}
