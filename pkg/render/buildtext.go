@@ -164,7 +164,11 @@ func rerunLine(r *report.Report) string {
 	line := fmt.Sprintf("re-ran %s in %s (%s)",
 		plural(len(steps), "step"), plural(len(stages), "stage"), strings.Join(nums, ", "))
 	if l := r.EstimatedLoss; l != nil {
-		line += "; estimated loss up to " + textDuration(l.DurationMs)
+		if d := textDuration(l.DurationMs); d == "0s" {
+			line += "; estimated loss under 1s"
+		} else {
+			line += "; estimated loss up to " + d
+		}
 	}
 	return line
 }
