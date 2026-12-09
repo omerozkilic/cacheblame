@@ -78,10 +78,24 @@ func Scan(ctx context.Context, root string, opt ScanOptions) (*Table, Stats, err
 	entries = append(entries, w.keptParents()...)
 	sort.Slice(entries, func(i, j int) bool { return entries[i].Path < entries[j].Path })
 
-	st, err := hashEntries(ctx, root, entries, workers)
+	hc := opt.Cache
+	if hc != nil {
+		if goos == "windows" {
+			// Windows reports neither inodes nor ctime.
+			for i := range entries {
+				entries[i].stat.inode, entries[i].stat.ctime = 0, 0
+			}
+		}
+		if !inodesKnown(entries) {
+			hc = nil
+		}
+	}
+	racyAfter := tbl.ScanStart.Add(-racyWindow).UnixNano()
+	st, err := hashEntries(ctx, root, entries, workers, hc, racyAfter)
 	if err != nil {
 		return nil, Stats{}, err
 	}
+	st.CacheBypassed = opt.Cache != nil && hc == nil
 	for _, e := range entries {
 		switch {
 		case e.Path == "":
@@ -266,9 +280,26 @@ func (w *walker) keptParents() []Entry {
 	return out
 }
 
-// hashEntries fills Content for every regular file using workers goroutines.
-func hashEntries(ctx context.Context, root string, entries []Entry, workers int) (Stats, error) {
+// inodesKnown reports whether every regular file has an inode; without
+// inodes (Windows, some network file systems) a stat key cannot tell a
+// replaced file from the original, so the hash cache is bypassed.
+func inodesKnown(entries []Entry) bool {
+	for _, e := range entries {
+		if e.Type == TypeFile && e.stat.inode == 0 {
+			return false
+		}
+	}
+	return true
+}
+
+// hashEntries fills Content for every regular file using workers goroutines,
+// consulting hc when it is not nil. Files changed at or after racyAfter (unix
+// ns) are never answered from or stored in hc.
+func hashEntries(ctx context.Context, root string, entries []Entry, workers int, hc *HashCache, racyAfter int64) (Stats, error) {
 	var st Stats
+	if hc != nil {
+		hc.begin()
+	}
 	jobs := make(chan int)
 	var mu sync.Mutex
 	var firstErr error
@@ -277,11 +308,19 @@ func hashEntries(ctx context.Context, root string, entries []Entry, workers int)
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			var hashed int
+			var hashed, hits int
 			var bytes int64
 			for i := range jobs {
 				e := &entries[i]
-				sum, n, err := hashFile(filepath.Join(root, filepath.FromSlash(e.Path)))
+				full := filepath.Join(root, filepath.FromSlash(e.Path))
+				var hit bool
+				var n int64
+				var err error
+				if hc != nil {
+					hit, n, err = hc.hashEntry(full, e, racyAfter)
+				} else {
+					e.Content, n, err = hashFile(full)
+				}
 				if err != nil {
 					mu.Lock()
 					if firstErr == nil {
@@ -290,12 +329,16 @@ func hashEntries(ctx context.Context, root string, entries []Entry, workers int)
 					mu.Unlock()
 					continue
 				}
-				e.Content = sum
+				if hit {
+					hits++
+					continue
+				}
 				hashed++
 				bytes += n
 			}
 			mu.Lock()
 			st.Hashed += hashed
+			st.CacheHits += hits
 			st.Bytes += bytes
 			mu.Unlock()
 		}()

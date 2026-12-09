@@ -15,7 +15,7 @@ import (
 const (
 	ExitOK          = 0 // ran successfully; no finding violates the policy
 	ExitError       = 1 // cacheblame error; produced by the caller, never by ExitCode
-	ExitPolicy      = 2 // at least one finding violates the policy
+	ExitPolicy      = 2 // at least one finding or cause violates the policy
 	ExitUnknown     = 3 // a CB900 cause matched the "unknown" term
 	ExitBuildFailed = 4 // the wrapped build failed
 )
@@ -117,24 +117,36 @@ func (p Policy) Violates(f report.Finding) bool {
 }
 
 // ExitCode returns the exit code for r under p, with precedence
-// ExitBuildFailed > ExitPolicy > ExitUnknown > ExitOK. A finding matched only
-// by the "unknown" term yields ExitUnknown; a finding matched by any other
-// term yields ExitPolicy. ExitError is the caller's to produce and takes
-// precedence over all of these.
+// ExitBuildFailed > ExitPolicy > ExitUnknown > ExitOK. Findings and causes
+// (build and explain) are evaluated alike: one term covers both. A finding or
+// cause matched only by the "unknown" term yields ExitUnknown; one matched by
+// any other term yields ExitPolicy. ExitError is the caller's to produce and
+// takes precedence over all of these.
 func ExitCode(r *report.Report, p Policy) int {
 	if r.Status == report.StatusBuildFailed {
 		return ExitBuildFailed
 	}
 	code := ExitOK
-	for _, f := range r.Findings {
+	evaluate := func(f report.Finding) bool {
 		for _, t := range p.terms {
 			if !t.matches(f) {
 				continue
 			}
 			if t.kind != termUnknown {
-				return ExitPolicy
+				return true
 			}
 			code = ExitUnknown
+		}
+		return false
+	}
+	for _, f := range r.Findings {
+		if evaluate(f) {
+			return ExitPolicy
+		}
+	}
+	for _, c := range r.Causes {
+		if evaluate(c.Finding) {
+			return ExitPolicy
 		}
 	}
 	return code

@@ -20,23 +20,17 @@ const (
 // Text writes r in the human-readable layout: one block per finding, then
 // one line per notice, then a summary line. Only the severity word and the
 // code are coloured, and only when opt.Color is set.
+//
+// Build and explain reports (Mode set) use the build layout instead (see
+// buildText).
 func Text(w io.Writer, r *report.Report, opt Options) error {
+	if r.Mode != "" {
+		return buildText(w, r, opt)
+	}
 	var b strings.Builder
 	for _, f := range r.Findings {
-		fmt.Fprintf(&b, "%s:%d  %s  %s  %s\n",
-			f.Location.File, f.Location.Line,
-			paint(opt.Color, severityColor(f.Severity), string(f.Severity)),
-			paint(opt.Color, ansiBold, f.Code),
-			f.Title)
-		fmt.Fprintf(&b, "  %s\n", f.Summary)
-		if f.Fix != nil {
-			review := ", review required"
-			if f.Fix.Safe {
-				review = ""
-			}
-			fmt.Fprintf(&b, "  fix (%s%s): %s\n", f.Fix.Kind, review, f.Fix.Description)
-		}
-		fmt.Fprintf(&b, "  docs: %s\n\n", f.Docs)
+		writeFinding(&b, f, "", opt)
+		b.WriteString("\n")
 	}
 	for _, n := range r.Notices {
 		fmt.Fprintf(&b, "notice: %s\n", n.Message)
@@ -48,6 +42,25 @@ func Text(w io.Writer, r *report.Report, opt Options) error {
 	b.WriteString("\n")
 	_, err := io.WriteString(w, b.String())
 	return err
+}
+
+// writeFinding writes the block of one finding or cause; suffix is appended
+// to the title line.
+func writeFinding(b *strings.Builder, f report.Finding, suffix string, opt Options) {
+	fmt.Fprintf(b, "%s:%d  %s  %s  %s%s\n",
+		f.Location.File, f.Location.Line,
+		paint(opt.Color, severityColor(f.Severity), string(f.Severity)),
+		paint(opt.Color, ansiBold, f.Code),
+		f.Title, suffix)
+	fmt.Fprintf(b, "  %s\n", f.Summary)
+	if f.Fix != nil {
+		review := ", review required"
+		if f.Fix.Safe {
+			review = ""
+		}
+		fmt.Fprintf(b, "  fix (%s%s): %s\n", f.Fix.Kind, review, f.Fix.Description)
+	}
+	fmt.Fprintf(b, "  docs: %s\n", f.Docs)
 }
 
 func summaryLine(r *report.Report) string {

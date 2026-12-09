@@ -45,7 +45,11 @@ The only build-arg value is `synthetic-1`; the only ARG default is
 | `fail-docker` | `contexts/fail` | failed `RUN`, canceled siblings, no metadata file, history `Error`; the non-JSON code frame and `ERROR:` lines of buildx stderr are in `b1.rawjson` |
 | `noprov-docker` | `contexts/mstage` | `--provenance=false` (history still has provenance) |
 | `nochange-docker` | `contexts/mstage` | `b3.rawjson`: a third build with no change after a two-build pair on the `docker` driver (every step cached) |
+| `historyls` | `contexts/mstage`, `contexts/fail` | `docker buildx history ls --format json` of a fresh `docker-container` builder (BuildKit v0.35.1) after two `mstage` and two failing `fail` builds, newest first (`hack/trace-fixtures/capture.sh historyls`) |
 | `cacheimport` | `contexts/mstage` | present, missing and corrupt registry and local cache imports (`docker-*`: `docker` driver, others: `docker-container`); `WARNING:` lines; `export*.rawjson` are the builds that exported the caches |
+
+New captures are recorded with `hack/trace-fixtures/capture.sh`, which runs the
+commands of design Appendix A and applies the scrub rules below.
 
 The files in `contexts/` are the Dockerfiles and ignore files used for the
 captures. The small text files were rewritten: at capture time they held random

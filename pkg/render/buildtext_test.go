@@ -1,0 +1,131 @@
+package render_test
+
+import (
+	"path/filepath"
+	"regexp"
+	"strings"
+	"testing"
+
+	"github.com/omerozkilic/cacheblame/internal/testutil/golden"
+	"github.com/omerozkilic/cacheblame/pkg/render"
+	"github.com/omerozkilic/cacheblame/pkg/report"
+)
+
+var ansiEscape = regexp.MustCompile("\x1b\\[[0-9;]*m")
+
+func TestBuildTextGolden(t *testing.T) {
+	for _, name := range []string{"build-miss", "build-first-run", "build-failed", "build-hit"} {
+		t.Run(name, func(t *testing.T) {
+			r := textFixture(t, name)
+			plain := renderText(t, r, render.Options{})
+			golden.Assert(t, filepath.Join("testdata", "text", name+".golden"), []byte(plain))
+			if strings.Contains(plain, "\x1b") {
+				t.Errorf("output without colour contains an escape sequence:\n%s", plain)
+			}
+			colored := renderText(t, r, render.Options{Color: true})
+			if got := ansiEscape.ReplaceAllString(colored, ""); got != plain {
+				t.Errorf("colour output differs from plain output beyond escapes:\n got: %q\nwant: %q", got, plain)
+			}
+			if len(r.Causes)+len(r.Findings) > 0 && !strings.Contains(colored, "\x1b[36mnote\x1b[0m  \x1b[1mCB") {
+				t.Errorf("colour output does not colour the severity and the code:\n%s", colored)
+			}
+		})
+	}
+}
+
+func TestBuildTextLintUnchanged(t *testing.T) {
+	for _, name := range []string{"clean", "all-codes"} {
+		t.Run(name, func(t *testing.T) {
+			r := textFixture(t, name)
+			if r.Mode != "" {
+				t.Fatalf("lint fixture has mode %q", r.Mode)
+			}
+			got := renderText(t, r, render.Options{})
+			golden.Assert(t, filepath.Join("testdata", "text", name+".golden"), []byte(got))
+		})
+	}
+}
+
+// missReport returns a minimal tied miss whose first miss is step 5 in stage
+// build, followed by the given re-run steps.
+func missReport(rerun ...report.Consequence) *report.Report {
+	r := report.New("build", report.Tool{Name: "cacheblame", Version: "dev"})
+	r.Mode = "simple"
+	r.Status = report.StatusMiss
+	r.Inputs.Dockerfile = "Dockerfile"
+	r.Baseline = &report.Baseline{Kind: report.BaselinePreviousLocalBuild, TiedBy: report.TiedBySameBuilder}
+	r.FirstMiss = &report.StepRef{
+		Step: 5, Of: 9, Stage: "build", StageStep: 5, Instruction: "COPY . .",
+		Location: report.Location{File: "Dockerfile", Line: 6, EndLine: 6},
+	}
+	r.Consequences = &report.Consequences{RerunSteps: []int{}}
+	stages := []string{"build"}
+	for _, c := range rerun {
+		r.Consequences.RerunSteps = append(r.Consequences.RerunSteps, c.Step)
+		r.Consequences.Steps = append(r.Consequences.Steps, c)
+		if c.Stage != stages[len(stages)-1] {
+			stages = append(stages, c.Stage)
+		}
+	}
+	r.Consequences.Stages = stages
+	r.Finalize()
+	return r
+}
+
+func lastLine(s string) string {
+	lines := strings.Split(strings.TrimSuffix(s, "\n"), "\n")
+	return lines[len(lines)-1]
+}
+
+func TestBuildTextPlurals(t *testing.T) {
+	step := func(n int, stage string) report.Consequence {
+		return report.Consequence{StepRef: report.StepRef{Step: n, Of: 9, Stage: stage}}
+	}
+	for _, tc := range []struct {
+		r    *report.Report
+		want string
+	}{
+		{missReport(), "re-ran 1 step in 1 stage (5)"},
+		{missReport(step(6, "build")), "re-ran 2 steps in 1 stage (5, 6)"},
+		{missReport(step(6, "build"), step(8, "runtime")), "re-ran 3 steps in 2 stages (5, 6, 8)"},
+	} {
+		t.Run(tc.want, func(t *testing.T) {
+			if got := lastLine(renderText(t, tc.r, render.Options{})); got != tc.want {
+				t.Errorf("last line = %q, want %q", got, tc.want)
+			}
+		})
+	}
+	hit := missReport()
+	hit.Status = report.StatusHit
+	hit.FirstMiss, hit.Consequences = nil, nil
+	for n, want := range map[int]string{1: "all 1 step cached", 8: "all 8 steps cached"} {
+		hit.Trace = &report.TraceSummary{Source: report.TraceSourceRawJSON, Steps: n, Cached: n}
+		if got := renderText(t, hit, render.Options{}); got != want+"\n" {
+			t.Errorf("hit = %q, want %q", got, want+"\n")
+		}
+	}
+}
+
+func TestBuildTextLossDurations(t *testing.T) {
+	for ms, want := range map[int64]string{
+		0:       "0s",
+		38920:   "39s",
+		65000:   "1m5s",
+		3602000: "1h0m2s",
+	} {
+		r := missReport()
+		r.EstimatedLoss = &report.Loss{Duration: report.FormatDuration(ms), DurationMs: ms, Method: report.LossMethodRerunStepDurations}
+		if got, w := lastLine(renderText(t, r, render.Options{})), "re-ran 1 step in 1 stage (5); estimated loss up to "+want; got != w {
+			t.Errorf("%d ms: last line = %q, want %q", ms, got, w)
+		}
+	}
+}
+
+func TestBuildTextBaselineNotTied(t *testing.T) {
+	r := textFixture(t, "build-miss")
+	r.Baseline.TiedBy = ""
+	want := "  compared with the previous build of this target on builder default (4e5f6a7, 2026-12-08 10:15 UTC) (not tied to the imported cache)\n"
+	if got := renderText(t, r, render.Options{}); !strings.Contains(got, want) {
+		t.Errorf("output lacks %q:\n%s", want, got)
+	}
+}

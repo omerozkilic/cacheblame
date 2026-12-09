@@ -1,0 +1,8 @@
+no baseline yet: this build was recorded and the next build of this target will be compared with it
+
+Dockerfile:2  note  CB502  Unpinned base image
+  FROM golang:${GO_VERSION} is not pinned by digest; the tag can move to a new image and invalidate the cache
+  fix (pin-base-image, review required): Pin the image by digest
+  docs: https://github.com/omerozkilic/cacheblame/blob/main/docs/codes/CB502.md
+
+1 finding (1 note) in Dockerfile
