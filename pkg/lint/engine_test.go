@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"reflect"
 	"testing"
 	"testing/fstest"
 
@@ -83,7 +84,7 @@ func TestRunEmptyArrays(t *testing.T) {
 		t.Errorf("tool = %+v, want %+v", r.Tool, testTool)
 	}
 	want := report.Inputs{Context: ".", Dockerfile: "Dockerfile"}
-	if r.Inputs != want {
+	if !reflect.DeepEqual(r.Inputs, want) {
 		t.Errorf("inputs = %+v, want %+v", r.Inputs, want)
 	}
 }
@@ -97,7 +98,7 @@ func TestRunInputs(t *testing.T) {
 	in.Ignore = ig
 	r := run(t, in)
 	want := report.Inputs{Context: ".", Dockerfile: "Dockerfile", IgnoreFile: ".dockerignore", Syntax: "docker/dockerfile:1.7"}
-	if r.Inputs != want {
+	if !reflect.DeepEqual(r.Inputs, want) {
 		t.Errorf("inputs = %+v, want %+v", r.Inputs, want)
 	}
 }

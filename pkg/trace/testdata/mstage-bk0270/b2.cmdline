@@ -1,0 +1,1 @@
+docker buildx build --builder cb-old --progress=rawjson --metadata-file meta.json --build-arg CB_ARG=synthetic-1 -o type=cacheonly --build-context busybox:1.37=docker-image://localhost:5000/cb/busybox:1.37 ctx/mstage-bk0270

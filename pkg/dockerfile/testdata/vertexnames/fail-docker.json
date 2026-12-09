@@ -1,0 +1,14 @@
+{
+ "dockerfile": "steps-fail.Dockerfile",
+ "target": "",
+ "platform": "",
+ "buildArgs": {},
+ "namedContexts": [],
+ "names": [
+  "[bad 1/3] FROM docker.io/library/busybox:1.37@sha256:a7dbc319b1438115a207e11930dc4bb3e643dcb3ec0bdd694bb36cd8fad289ec",
+  "[bad 2/3] COPY a.txt /",
+  "[bad 3/3] RUN echo failing && exit 3",
+  "[ok 2/2] RUN sleep 1 && echo fine > /ok",
+  "[stage-2 1/1] COPY --from=bad /a.txt /"
+ ]
+}

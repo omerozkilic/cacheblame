@@ -1,0 +1,1 @@
+docker buildx build --builder cb-fresh --progress=rawjson --build-arg CB_ARG=synthetic-1 -o type=cacheonly --cache-from type=local,src=/cache/local-dc-nolayers ctx/cacheimport

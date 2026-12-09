@@ -1,0 +1,94 @@
+{
+  "kind": "cacheblame.report",
+  "schemaVersion": 1,
+  "tool": {
+    "name": "cacheblame",
+    "version": "v0.2.0"
+  },
+  "command": "build",
+  "status": "hit",
+  "mode": "simple",
+  "inputs": {
+    "context": ".",
+    "dockerfile": "Dockerfile",
+    "ignoreFile": ".dockerignore",
+    "target": "runtime",
+    "platform": "linux/amd64",
+    "buildArgs": [
+      "GO_VERSION"
+    ]
+  },
+  "build": {
+    "ref": "default/default/m2n8b4v6c1x9z3a5s7d0f2g4h",
+    "builder": {
+      "name": "default",
+      "node": "default",
+      "driver": "docker",
+      "buildkitVersion": "v0.34.2"
+    },
+    "source": {
+      "vcs": "git",
+      "commit": "4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f",
+      "ref": "refs/heads/feature/login",
+      "dirty": false
+    },
+    "cacheImports": [],
+    "cacheExports": [],
+    "startedAt": "2026-12-08T10:22:30Z",
+    "completedAt": "2026-12-08T10:22:31Z",
+    "duration": "PT1S",
+    "durationMs": 1240,
+    "fingerprint": "20261208T102230Z-5a0e9d41"
+  },
+  "baseline": {
+    "kind": "previous-local-build",
+    "id": "20261208T102001Z-b71e04d2",
+    "createdAt": "2026-12-08T10:20:43Z",
+    "source": {
+      "vcs": "git",
+      "commit": "4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f",
+      "ref": "refs/heads/feature/login",
+      "dirty": true
+    },
+    "builder": {
+      "name": "default",
+      "node": "default",
+      "driver": "docker",
+      "buildkitVersion": "v0.34.2"
+    },
+    "buildRef": "default/default/rshc4i1wmfblh36fz66p34f6d",
+    "cacheSource": {
+      "type": "builder",
+      "name": "default"
+    },
+    "tiedBy": "same-builder",
+    "fingerprintSchemaVersion": 1
+  },
+  "trace": {
+    "source": "rawjson",
+    "steps": 8,
+    "cached": 8,
+    "executed": 0,
+    "failed": 0,
+    "notRun": 0,
+    "duration": "PT1S",
+    "durationMs": 1240
+  },
+  "summary": {
+    "findings": 0,
+    "bySeverity": {
+      "error": 0,
+      "warning": 0,
+      "note": 0
+    },
+    "causes": 0,
+    "causesBySeverity": {
+      "error": 0,
+      "warning": 0,
+      "note": 0
+    }
+  },
+  "causes": [],
+  "findings": [],
+  "notices": []
+}

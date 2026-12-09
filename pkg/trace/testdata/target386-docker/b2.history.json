@@ -1,0 +1,40 @@
+{
+  "Name": "target386-docker (deps)",
+  "Ref": "uj0heqpea6zlyyp022osxkbdv",
+  "Context": "ctx/target386-docker",
+  "Dockerfile": "Dockerfile",
+  "Target": "deps",
+  "Platform": [
+    "linux/386"
+  ],
+  "StartedAt": "2026-12-08T22:43:23.49432196Z",
+  "CompletedAt": "2026-12-08T22:43:23.664407217Z",
+  "Duration": 170085257,
+  "Status": "completed",
+  "NumCompletedSteps": 8,
+  "NumTotalSteps": 8,
+  "NumCachedSteps": 1,
+  "BuildArgs": [
+    {
+      "Name": "CB_ARG",
+      "Value": "synthetic-1"
+    }
+  ],
+  "Config": {
+    "ImageResolveMode": "local"
+  },
+  "Materials": [
+    {
+      "URI": "pkg:docker/busybox@1.37?platform=linux%2F386",
+      "Digests": [
+        "sha256:a7dbc319b1438115a207e11930dc4bb3e643dcb3ec0bdd694bb36cd8fad289ec"
+      ]
+    }
+  ],
+  "Attachments": [
+    {
+      "Digest": "sha256:17f98e586dfa09a249297b1111f6efa6cb4f30bee035a7c5c0de4b3e07ffd8cb",
+      "Type": "https://slsa.dev/provenance/v1"
+    }
+  ]
+}

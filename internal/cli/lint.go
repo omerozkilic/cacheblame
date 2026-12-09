@@ -17,6 +17,7 @@ import (
 	"github.com/omerozkilic/cacheblame/pkg/dockerfile"
 	"github.com/omerozkilic/cacheblame/pkg/lint"
 	"github.com/omerozkilic/cacheblame/pkg/policy"
+	"github.com/omerozkilic/cacheblame/pkg/redact"
 	"github.com/omerozkilic/cacheblame/pkg/render"
 	"github.com/omerozkilic/cacheblame/pkg/report"
 )
@@ -78,7 +79,7 @@ func runLint(ctx context.Context, info buildinfo.Info, opt lintOptions, stdout i
 	if dfPath == "" {
 		dfPath = defaultDockerfile(opt.contextArg)
 	}
-	dfDisplay := displayPath(cwd, dfPath)
+	dfDisplay := redact.DisplayPath(cwd, dfPath)
 	src, err := os.ReadFile(dfPath) //nolint:gosec // the user names the Dockerfile to lint
 	if err != nil {
 		return fmt.Errorf("cannot read Dockerfile %q: %w", dfDisplay, pathlessError(err))
@@ -88,7 +89,7 @@ func runLint(ctx context.Context, info buildinfo.Info, opt lintOptions, stdout i
 		return err
 	}
 
-	ctxDisplay := displayPath(cwd, opt.contextArg)
+	ctxDisplay := redact.DisplayPath(cwd, opt.contextArg)
 	lookedFor := buildcontext.IgnoreFileCandidates(ctxDisplay, dfDisplay)
 	ig, err := loadIgnore(buildcontext.IgnoreFileCandidates(opt.contextArg, dfPath), lookedFor)
 	if err != nil {
