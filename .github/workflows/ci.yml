@@ -148,10 +148,37 @@ jobs:
           # The test skips without the schema; require that it actually ran.
           grep -q -- '^--- PASS: TestSARIFMatchesOASISSchema' "$RUNNER_TEMP/sarif-schema.log"
 
+  # The 50k-file warm-scan check (definition of done for the hash cache). The
+  # functional guard (no file rehashed on a warm scan) is deterministic; the
+  # 3 s limit leaves about 10x headroom over the measured warm time.
+  perf:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: "1.27.x"
+      - name: Run the performance tests
+        shell: bash
+        run: |
+          set -o pipefail
+          CACHEBLAME_PERF=1 go test ./pkg/buildcontext/ ./pkg/fingerprint/ -run '^TestPerf' -count=1 -v | tee "$RUNNER_TEMP/perf.log"
+          # The tests skip without CACHEBLAME_PERF; require that they ran.
+          grep -q -- '^--- PASS: TestPerfWarm50k' "$RUNNER_TEMP/perf.log"
+          if grep -q -- '--- SKIP: TestPerf' "$RUNNER_TEMP/perf.log"; then
+            echo "a performance test was skipped" >&2
+            exit 1
+          fi
+      - name: Benchmarks (informational)
+        run: go test ./pkg/buildcontext/ -run '^$' -bench 'Scan.*50k' -benchtime 3x
+
   # Single stable check for branch protection: matrix job names are generated.
   ci-ok:
     if: always()
-    needs: [test, test-arm64, lint, vulncheck, licenses, goreleaser-check, snapshot, sarif-schema]
+    needs: [test, test-arm64, lint, vulncheck, licenses, goreleaser-check, snapshot, sarif-schema, perf]
     runs-on: ubuntu-latest
     steps:
       - name: All required jobs succeeded (skipped is allowed)

@@ -93,6 +93,9 @@ type ScanOptions struct {
 	GOOS string
 	// Now returns the current time; nil means time.Now.
 	Now func() time.Time
+	// Cache, when set, answers content digests of unchanged files and
+	// records new ones; the caller saves it. nil hashes every file.
+	Cache *HashCache
 }
 
 // Stats describe the work a scan did.
