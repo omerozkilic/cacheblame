@@ -72,8 +72,8 @@ var causeRules = []causeRule{
 	instructionRule{}, upstreamRule{},
 }
 
-// fallbackRule explains a root that no rule in causeRules explained (CB900,
-// T24). A root still unexplained adds an analysis-incomplete notice.
+// fallbackRule explains a root that no rule in causeRules explained
+// (CB900). A root still unexplained adds an analysis-incomplete notice.
 var fallbackRule causeRule = unknownRule{}
 
 // ruleCtx is what rules see of one analysis.

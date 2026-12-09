@@ -110,26 +110,6 @@ func oneCause(t *testing.T, r *report.Report, code string) report.Cause {
 	return cs[0]
 }
 
-func evidenceOf(t *testing.T, c report.Cause) map[string]any {
-	t.Helper()
-	var m map[string]any
-	if err := json.Unmarshal(c.Evidence, &m); err != nil {
-		t.Fatalf("evidence %s: %v", c.Evidence, err)
-	}
-	return m
-}
-
-func wantEvidence(t *testing.T, c report.Cause, want string) {
-	t.Helper()
-	var w map[string]any
-	if err := json.Unmarshal([]byte(want), &w); err != nil {
-		t.Fatal(err)
-	}
-	if got := evidenceOf(t, c); !reflect.DeepEqual(got, w) {
-		t.Errorf("evidence = %s, want %s", c.Evidence, want)
-	}
-}
-
 func loc(line int, role string) report.Location {
 	return report.Location{File: "Dockerfile", Line: line, EndLine: line, Role: role}
 }
@@ -167,7 +147,7 @@ func TestCB100EnvValueAboveRun(t *testing.T) {
 	if !reflect.DeepEqual(c.Related, []report.Location{loc(3, "invalidated-step")}) {
 		t.Errorf("related = %+v, want line 3 invalidated-step", c.Related)
 	}
-	ev := evidenceOf(t, c)
+	ev := evidence(t, c)
 	if ev["instruction"] != "ENV" || ev["change"] != "value" || !reflect.DeepEqual(ev["keys"], []any{"MODE"}) {
 		t.Errorf("evidence = %s, want ENV value change of MODE", c.Evidence)
 	}
