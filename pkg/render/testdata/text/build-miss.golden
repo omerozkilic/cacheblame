@@ -1,0 +1,17 @@
+cache miss at step 5 of 9 (stage build), Dockerfile:6  COPY . .
+  compared with the previous build of this target on builder default (4e5f6a7, 2026-12-08 10:15 UTC)
+
+Dockerfile:6  note  CB001  File content changed (likely)
+  COPY . . on line 6 missed because the content of 1 file changed: cmd/app/main.go
+  docs: https://github.com/omerozkilic/cacheblame/blob/main/docs/codes/CB001.md
+
+Dockerfile:6  note  CB010  Likely-ignorable path in the build context (likely)
+  COPY . . on line 6 also missed because coverage changed (1 file added); coverage is not excluded by .dockerignore
+  fix (dockerignore-append): Add "coverage" to .dockerignore
+  docs: https://github.com/omerozkilic/cacheblame/blob/main/docs/codes/CB010.md
+
+Dockerfile:10  note  CB101  Upstream stage changed (likely)
+  COPY --from=build on line 10 missed because stage build produced different files after its miss at step 5
+  docs: https://github.com/omerozkilic/cacheblame/blob/main/docs/codes/CB101.md
+
+re-ran 3 steps in 2 stages (5, 6, 8); estimated loss up to 39s

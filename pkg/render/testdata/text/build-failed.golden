@@ -1,0 +1,6 @@
+build failed at step 2 of 2 (stage stage-0), Dockerfile:2  RUN exit 3
+  compared with the previous build of this target on builder default (2026-12-08 10:25 UTC)
+
+Dockerfile:2  note  CB100  Instruction changed (likely)
+  RUN on line 2 missed because the instruction changed since the baseline
+  docs: https://github.com/omerozkilic/cacheblame/blob/main/docs/codes/CB100.md
