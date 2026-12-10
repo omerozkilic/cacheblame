@@ -7,6 +7,63 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+`cacheblame build` and `cacheblame explain`: simple mode, locally.
+
+### Added
+
+- `cacheblame build [flags] [--] <docker buildx build args>`: runs
+  `docker buildx build` unchanged, re-renders its progress on stderr and explains
+  the build's cache misses: the first step that missed, its cause, the steps that
+  re-ran as a consequence and the time they took. The build is compared with the
+  previous build of the same context, Dockerfile, target and platform recorded on
+  this machine; a first build is recorded and reported with its `lint` findings.
+  cacheblame's flags come before the buildx arguments, or are written with `=`.
+  Needs `docker buildx` v0.13.0 or later.
+- `cacheblame explain [--ref REF] [-f FILE] [CONTEXT]`: explains a build that
+  already ran from BuildKit's build history, without changing the build command.
+  The default is the newest record whose context is `CONTEXT` or the current
+  directory; `--ref` takes a record id, `<builder>/<node>/<id>` or `^N` (`^0` is
+  the newest). Builds that cacheblame recorded can be explained after BuildKit
+  drops them from its history (50 records / 48 hours). Needs `docker buildx`
+  v0.21.0 or later.
+- Causes:
+  CB001 (file content changed),
+  CB002 (file metadata changed),
+  CB003 (file added or removed),
+  CB010 in its build form (likely-ignorable path that changed),
+  CB100 (instruction changed),
+  CB101 (upstream stage changed) and
+  CB900 (cause not determined), each with a page in `docs/codes/`.
+- Report fields for `build` and `explain` (additive within `schemaVersion` 1):
+  `mode`, `build`, `baseline`, `trace`, `firstMiss`, `failedStep`, `causes`,
+  `consequences` and `estimatedLoss`, and the statuses `hit`, `miss` and
+  `build-failed`.
+- Fingerprint format v1 and a local store of build records in the state directory
+  (`$XDG_STATE_HOME/cacheblame`, `~/.local/state/cacheblame`,
+  `~/Library/Application Support/cacheblame` or `%LocalAppData%\cacheblame`).
+  Records hold keyed digests (HMAC-SHA256 with a random local key), never
+  build-arg or environment values.
+- `--store DIR|file://DIR|none` (or `CACHEBLAME_STORE`) chooses where records are
+  kept; `none` neither reads nor records builds.
+- A hash cache of file content digests in the user cache directory, so a warm
+  scan of the build context reads only changed files; `--no-hash-cache` hashes
+  every file again.
+- `--redact auto|on|off` masks build-arg values in the re-rendered progress on
+  stderr (`auto`: on in CI or when stderr is not a terminal).
+- `--fail-on unknown` and exit codes 3 (only `unknown` matched a CB900 cause),
+  4 (the build failed), 130 and 143 (interrupted).
+- Homebrew (`brew install omerozkilic/tap/cacheblame`) and Scoop
+  (`scoop bucket add omerozkilic https://github.com/omerozkilic/scoop-bucket`,
+  `scoop install cacheblame`) packages, published by the release workflow.
+- A scenario catalog that builds each supported cause against real BuildKit in CI,
+  and a performance check of warm context fingerprinting.
+
+### Changed
+
+- `--fail-on` evaluates causes as well as findings.
+- SARIF output lists as rules only the codes that `lint` can emit, so codes
+  registered for `build` and `explain` do not change `lint` SARIF.
+
 ### Fixed
 
 - `lint` no longer reports a `custom-frontend` notice when the `# syntax=` directive

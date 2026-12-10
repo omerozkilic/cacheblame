@@ -8,8 +8,9 @@
 [![Go Reference](https://pkg.go.dev/badge/github.com/omerozkilic/cacheblame.svg)](https://pkg.go.dev/github.com/omerozkilic/cacheblame)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 
-**Status: pre-alpha — `cacheblame lint` (v0.1) finds cache-hostile patterns without
-building; build analysis arrives in later releases.** See the [roadmap](docs/ROADMAP.md).
+**Status: pre-alpha — `cacheblame build` and `cacheblame explain` (v0.2) explain
+context-driven cache misses on a developer machine; `cacheblame lint` (v0.1) finds
+cache-hostile patterns without building.** See the [roadmap](docs/ROADMAP.md).
 
 ## Why
 
@@ -19,26 +20,53 @@ been in `.dockerignore`, a changed build argument, a moved base-image tag, or a 
 cache that was never imported. cacheblame finds the input that changed, the commit
 that changed it, and the fix.
 
-## What it will look like
+## What it looks like
+
+A source file and a coverage report changed since the last build:
 
 ```
 $ cacheblame build -t myapp .
-✗ Cache missed at step 7/12:  COPY . /app
-  Cause CB001: 3 files in the build context changed
-    • coverage/report.html   ← likely belongs in .dockerignore (CB010)
-    • src/main.go
-    • .git/index             ← the .git directory is part of the context (CB010)
-  Steps 8–12 reran as a consequence (~6m40s lost)
-  Introduced by: a1b2c3d (PR #482)
+#1 [internal] load build definition from Dockerfile
+…                                        (build progress on stderr)
+cache miss at step 5 of 6 (stage stage-0), Dockerfile:5  COPY . .
+  compared with the previous build of this target on builder default (2026-12-09 22:16 UTC)
+
+Dockerfile:5  note  CB001  File content changed (likely)
+  COPY . . on line 5 missed because the content of 1 file changed: src/main.txt
+  docs: https://github.com/omerozkilic/cacheblame/blob/main/docs/codes/CB001.md
+
+Dockerfile:5  note  CB010  Likely-ignorable path in the build context (likely)
+  COPY . . on line 5 also missed because coverage changed (1 file changed); there is no ignore file to exclude it
+  fix (dockerignore-append): Create .dockerignore excluding "coverage"
+  docs: https://github.com/omerozkilic/cacheblame/blob/main/docs/codes/CB010.md
+
+re-ran 2 steps in 1 stage (5, 6); estimated loss up to 3s
 ```
 
-Every finding is also available as versioned JSON with stable cause codes, so
+Every cause is also available as versioned JSON with stable cause codes, so
 AI coding agents and CI automation can act on it.
 
 ## Install
 
 Pre-built binaries for Linux, macOS and Windows (amd64, arm64) are on the
 [releases page](https://github.com/omerozkilic/cacheblame/releases).
+
+Homebrew (macOS, Linux):
+
+```bash
+brew install omerozkilic/tap/cacheblame
+```
+
+Scoop (Windows):
+
+```bash
+scoop bucket add omerozkilic https://github.com/omerozkilic/scoop-bucket
+scoop install cacheblame
+```
+
+The Homebrew and Scoop packages are published from v0.2.0 on.
+
+From source (Go 1.26.8 or newer):
 
 ```bash
 go install github.com/omerozkilic/cacheblame/cmd/cacheblame@latest
@@ -73,6 +101,139 @@ cosign verify ghcr.io/omerozkilic/cacheblame:v0.1.0 \
 ```
 
 ## Usage
+
+### Explain a cache miss: `cacheblame build`
+
+```
+cacheblame build [flags] [--] <docker buildx build arguments>
+```
+
+`build` runs `docker buildx build` with your arguments, re-renders its progress
+on stderr and then explains the build's cache misses on stdout: the first step
+that missed, why (a cause with a `CBnnn` code), which steps re-ran because of
+it and the time they took. Your build is otherwise unchanged: the image, tags,
+outputs and buildx's exit status are the same as without cacheblame.
+
+The build is compared with the previous build of the same context, Dockerfile,
+target and platform recorded on this machine. The first build has nothing to
+compare with: it is recorded and reported with its [`lint`](#cacheblame-lint)
+findings, and the next build is explained against it.
+
+```bash
+cacheblame build -t myapp .
+cacheblame build --format json -- -t myapp --target test . > report.json
+```
+
+**Flag placement.** cacheblame's own flags (`--format`, `--fail-on`, `--redact`,
+`--store`, `--no-hash-cache`) come first; everything from the first other
+argument, or after `--`, goes to `docker buildx build` unchanged. A cacheblame
+flag written after a buildx argument must use `=`: `cacheblame build -t myapp
+--format=json .` works, while `cacheblame build -t myapp --format json .` exits
+1, because `json` would be taken for the build context.
+
+What `build` cannot analyse yet it still builds, and reports without causes and
+without recording: a context from a URL, a Git repository or stdin, `-f -`, and
+multi-platform builds. When buildx writes the image to stdout (`-q`, `-o -`, or
+a `tar`/`oci` exporter without `dest`), the text report goes to stderr and
+`--format json` is rejected before the build starts. With `--no-cache` every
+step re-runs by request, so no cause is reported.
+
+### Explain a build that already ran: `cacheblame explain`
+
+```
+cacheblame explain [--ref REF] [-f FILE] [CONTEXT] [flags]
+```
+
+`explain` reads a build from BuildKit's build history, so the build command
+stays unchanged: run `docker buildx build` as usual, then `cacheblame explain`
+in the same directory.
+
+```
+$ docker buildx build -t myapp .
+…
+$ cacheblame explain
+cache miss at step 3 of 6 (stage stage-0), Dockerfile:3  COPY package.txt ./
+  compared with the previous build of this target on builder default (2026-12-09 22:17 UTC)
+
+Dockerfile:3  note  CB001  File content changed (likely)
+  COPY package.txt ./ on line 3 missed because the content of 1 file changed: package.txt
+  docs: https://github.com/omerozkilic/cacheblame/blob/main/docs/codes/CB001.md
+
+re-ran 4 steps in 1 stage (3, 4, 5, 6); estimated loss up to 6s
+```
+
+- **Which build.** Without `--ref`, `explain` takes the newest build record whose
+  context is `CONTEXT`, else the current directory; it inspects up to 20 of the
+  builder's newest finished records. `--ref` takes a record id,
+  `<builder>/<node>/<id>`, or `^N`, the N-th newest record of the builder
+  whatever its context (`^0` is the newest), as `docker buildx history ls` lists
+  them.
+- **Inputs.** Target, platform, build args and the Dockerfile come from the
+  record (`-f` points at the Dockerfile when it moved). The context is read from
+  the working tree: `CONTEXT`, else the record's context directory if it
+  exists, else `.`. When cacheblame already recorded that build (it ran through
+  `cacheblame build` or was explained before), the record is used instead of the
+  working tree, so explaining a build again gives the same answer after later
+  edits.
+- **Retention.** BuildKit keeps a builder's newest 50 build records and every
+  record younger than 48 hours. An older build can only be explained when
+  cacheblame recorded it; otherwise `explain` exits 1.
+- A failed build's record holds no build args, so `explain` of a failed build
+  says the analysis is incomplete when the Dockerfile declares `ARG`s.
+
+### Minimum versions
+
+| Component | Minimum |
+|---|---|
+| `docker buildx` for `build` | v0.13.0 |
+| `docker buildx` for `explain` | v0.21.0 (build history commands) |
+| Docker builder | any driver; tested with `docker` and `docker-container` (BuildKit v0.35.1) |
+
+`lint` needs neither Docker nor buildx.
+
+### Where data is stored
+
+cacheblame keeps two things on your machine and sends nothing anywhere (there
+is no telemetry).
+
+**Build records** (the store), in the state directory:
+
+| OS | Default location |
+|---|---|
+| Linux and other Unix | `$XDG_STATE_HOME/cacheblame`, else `~/.local/state/cacheblame` |
+| macOS | `~/Library/Application Support/cacheblame` (or `$XDG_STATE_HOME/cacheblame` when set) |
+| Windows | `%LocalAppData%\cacheblame` |
+
+`--store DIR` (or `file://DIR`, or the `CACHEBLAME_STORE` environment variable)
+puts the store elsewhere; `--store none` disables it: no earlier build is read
+and nothing is recorded, so every build is reported as having no baseline.
+
+The store holds a random 32-byte digest key (`key`, mode 0600) and one
+directory per context, Dockerfile, target and platform, keeping its newest 20
+gzip-compressed records; directories unused for 90 days are removed. A record
+holds the build's steps and their instructions (with build-arg references as
+written, never their values), the context's relative paths, file modes,
+sizes and symlink targets, the builder's name and BuildKit version, and keyed
+digests (HMAC-SHA256 with that key) of file contents, build
+args and other inputs. Build-arg and environment values, their plain hashes,
+absolute paths, BuildKit logs and error messages are never stored.
+
+**Hash cache**, in the user cache directory (`$XDG_CACHE_HOME/cacheblame/hashcache`
+or `~/.cache/cacheblame/hashcache` on Linux, `~/Library/Caches/cacheblame/hashcache`
+on macOS, `%LocalAppData%\cacheblame\hashcache` on Windows): one file per
+context directory with the relative path, size, timestamps, inode and SHA-256
+of each file, so that a later build reads only the files that changed. Entries
+unused for 30 days are dropped. `--no-hash-cache` hashes every file of the
+context again (use it if you suspect the cache); deleting the directory is
+always safe.
+
+**Redaction.** Reports and records never contain build-arg or environment
+values, and credentials (URL user info, tokens, private keys) are always masked.
+`--redact auto|on|off` (default `auto`) controls only the re-rendered build
+progress on stderr: `on` also masks known build-arg values (four characters or
+longer) in progress and build logs and shortens paths and builder endpoints;
+`off` shows the progress as buildx would; `auto` is `on` when `CI` is set or
+stderr is not a terminal.
 
 ### `cacheblame lint`
 
@@ -130,7 +291,12 @@ Dockerfile defaults: references are shown as written (`golang:${GO_VERSION}`).
   <https://omerozkilic.github.io/cacheblame/schema/report-v1.json>
   ([ADR-0013](docs/adr/0013-report-schema-v1.md)). Fields and codes are a public
   contract: changes within a `schemaVersion` are additive only.
-- `sarif`: SARIF 2.1.0 for GitHub code scanning and other SARIF viewers.
+- `sarif`: SARIF 2.1.0 for GitHub code scanning and other SARIF viewers
+  (`lint` only).
+
+`build` and `explain` reports add `mode`, `build`, `baseline`, `trace`,
+`firstMiss`, `failedStep`, `causes`, `consequences` and `estimatedLoss`; the
+schema describes each field.
 
 An excerpt of `cacheblame lint --format json` for the example above:
 
@@ -216,31 +382,39 @@ explaining the cause, its `evidence` fields, the fix and known false positives.
 
 ### Failing a pipeline: `--fail-on` and exit codes
 
-By default `lint` reports findings and exits 0. `--fail-on` makes findings fail
-the run; it takes comma-separated terms and can be repeated:
+By default findings and causes are reported and the run exits 0. `--fail-on`
+makes them fail the run; it takes comma-separated terms and can be repeated. In
+`build` and `explain` it applies to causes as well as findings:
 
 | Term | Fails when |
 |---|---|
 | `never` | never (default) |
-| `any` | there is at least one finding |
-| `severity:<note\|warning\|error>` | a finding has this severity or a higher one |
-| `code:CBnnn` | a finding has this code |
+| `any` | there is at least one finding or cause |
+| `severity:<note\|warning\|error>` | a finding or cause has this severity or a higher one |
+| `code:CBnnn` | a finding or cause has this code |
+| `unknown` | a CB900 cause (cache miss whose cause was not determined) is reported (`build`, `explain`) |
 
 ```bash
 cacheblame lint --fail-on severity:warning
 cacheblame lint --fail-on code:CB500,code:CB501
+cacheblame build --fail-on code:CB010 -- -t myapp .
 ```
 
-Exit codes ([ADR-0014](docs/adr/0014-cli-conventions.md)):
+Exit codes ([ADR-0014](docs/adr/0014-cli-conventions.md),
+[ADR-0017](docs/adr/0017-cli-conventions-for-build-and-explain.md)):
 
 | Exit code | Meaning |
 |---|---|
-| `0` | `lint` ran and no finding violates `--fail-on` |
-| `1` | cacheblame error: missing, unreadable or unparsable Dockerfile, bad flag or `--fail-on` term, internal error; stdout is empty |
-| `2` | at least one finding violates `--fail-on`; the report is still printed |
+| `0` | the command ran and nothing violates `--fail-on` |
+| `1` | cacheblame error: missing, unreadable or unparsable Dockerfile, bad flag or `--fail-on` term, `docker` or `docker buildx` missing or too old, Docker daemon unreachable, a build that failed before it started, a build record that is neither in the history nor stored, internal error; stdout is empty |
+| `2` | at least one finding or cause violates `--fail-on`; the report is still printed |
+| `3` | only `unknown` matched: the violations are CB900 causes (`build`, `explain`) |
+| `4` | the build failed (`build`, or `explain` of a failed build); the report is still printed and names the failed step |
+| `130`, `143` | interrupted by SIGINT or SIGTERM (`build`); nothing is reported or recorded |
 
-stdout carries only the requested report; errors and the `--fail-on` message go
-to stderr, so `cacheblame lint --format json > report.json` is safe to parse.
+When several apply, the first of 4, 2, 3 wins. stdout carries only the requested
+report; progress, errors and the `--fail-on` message go to stderr, so
+`cacheblame build --format json -- -t myapp . > report.json` is safe to parse.
 
 ### GitHub code scanning
 
