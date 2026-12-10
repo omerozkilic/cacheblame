@@ -130,10 +130,8 @@ func (p *Parser) merge(wv wireVertex) *Vertex {
 // Trace returns the trace merged so far. The vertices are shared with the
 // parser; later lines keep updating them.
 //
-// The trace starts with the earliest start of a vertex that was not cached,
-// or of any vertex when all were cached: BuildKit can replay a cached vertex
-// that an earlier build ran (on the docker driver, the FROM of a shared base
-// image) with that build's timestamps.
+// The trace starts with the earliest start of a vertex that is neither
+// cached nor a FROM (see below).
 func (p *Parser) Trace() *BuildTrace {
 	t := &BuildTrace{
 		Source:   p.source,
