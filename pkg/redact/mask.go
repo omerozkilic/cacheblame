@@ -101,14 +101,16 @@ var credentialRules = []credentialRule{
 	{regexp.MustCompile(`glpat-[A-Za-z0-9_-]{20,}`), Mask},
 	// JWT-like strings.
 	{regexp.MustCompile(`eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+`), Mask},
-	// Assignments to secret-looking names; the name is kept.
-	{regexp.MustCompile(`(?i)([a-z0-9_.-]*(?:password|passwd|secret|token|api[_-]?key)\s*[=:]\s*)\S+`), "${1}" + Mask},
+	// Assignments to secret-looking names, including the secret keys of
+	// cache backends (secret_access_key, account_key); the name is kept.
+	{regexp.MustCompile(`(?i)([a-z0-9_.-]*(?:password|passwd|secret|token|api[_-]?key|secret[_-]?(?:access[_-]?)?key|account[_-]?key)\s*[=:]\s*)\S+`), "${1}" + Mask},
 }
 
 // Credentials masks credentials in s with [Mask]: URL userinfo and query
 // strings, Bearer tokens, AWS access key ids, GitHub and GitLab tokens,
-// JWT-like strings, PEM private keys and password, secret, token and API key
-// assignments (design §8). It is always applied, whatever --redact says.
+// JWT-like strings, PEM private keys and password, secret, token, API key
+// and secret key assignments (design §8). It is always applied, whatever
+// --redact says.
 func Credentials(s string) string {
 	for _, r := range credentialRules {
 		s = r.re.ReplaceAllString(s, r.repl)
