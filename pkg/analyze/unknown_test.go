@@ -3,6 +3,7 @@ package analyze
 import (
 	"bytes"
 	"encoding/json"
+	"strings"
 	"testing"
 
 	"github.com/omerozkilic/cacheblame/pkg/dockerfile"
@@ -79,5 +80,33 @@ func TestCB900OnlyWhenNothingElseExplains(t *testing.T) {
 	}
 	if fallbackRule != (unknownRule{}) {
 		t.Errorf("fallbackRule = %#v, want unknownRule", fallbackRule)
+	}
+}
+
+func TestCB900BindMountFromContext(t *testing.T) {
+	tests := []struct {
+		name, run string
+		bind      bool
+	}{
+		{"type bind", "RUN --mount=type=bind,source=app,target=/src cat /src/a.txt", true},
+		{"default type", "RUN --mount=target=/src cat /src/a.txt", true},
+		{"bind from stage", "RUN --mount=type=bind,from=tools,target=/t cat /t/x", false},
+		{"cache mount", "RUN --mount=type=cache,target=/root/.cache make", false},
+		{"no mount", "RUN make", false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			b := icBuild{dockerfile: "FROM alpine\n" + tt.run + "\n"}
+			r := run(t, icInput(t, b, b, chain(1, 2), 2))
+			c := oneCause(t, r, "CB900")
+			wantEvidence(t, c, `{"reason":"no-input-change"}`)
+			mentions := strings.Contains(c.Summary, "--mount=type=bind")
+			if mentions != tt.bind {
+				t.Errorf("summary %q mentions the bind mount: %t, want %t", c.Summary, mentions, tt.bind)
+			}
+			if pruned := strings.Contains(c.Summary, "pruned"); !pruned {
+				t.Errorf("summary %q no longer mentions a pruned cache", c.Summary)
+			}
+		})
 	}
 }
