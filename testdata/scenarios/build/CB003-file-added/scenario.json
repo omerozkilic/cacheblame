@@ -1,0 +1,9 @@
+{
+  "description": "A new file in a copied directory changes the set of copied paths: the COPY misses with CB003 and the RUN after it re-runs.",
+  "steps": [
+    {"cacheblame": ["build", "--format", "json", "--redact", "on", "--", "--build-arg", "CB_SENTINEL=@SENTINEL@", "-o", "type=cacheonly", "."], "exitCode": 0},
+    {"mutate": [{"op": "write", "path": "app/b.txt", "content": "new\n"}]},
+    {"cacheblame": ["build", "--format", "json", "--redact", "on", "--", "--build-arg", "CB_SENTINEL=@SENTINEL@", "-o", "type=cacheonly", "."], "exitCode": 0, "expect": true}
+  ],
+  "expectCauses": [{"code": "CB003", "step": 5, "confidence": "likely"}]
+}

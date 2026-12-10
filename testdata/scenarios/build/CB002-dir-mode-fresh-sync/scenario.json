@@ -1,0 +1,12 @@
+{
+  "description": "A directory mode change misses only when the builder receives the context afresh: with the synced context pruned before each build, the COPY misses with CB002 (possible, depends on sync history).",
+  "steps": [
+    {"mutate": [{"op": "chmod", "path": "app/sub", "mode": "0750"}]},
+    {"docker": ["buildx", "prune", "--force", "--filter", "type=source.local"], "exitCode": 0},
+    {"cacheblame": ["build", "--format", "json", "--redact", "on", "--", "--build-arg", "CB_SENTINEL=@SENTINEL@", "-o", "type=cacheonly", "."], "exitCode": 0},
+    {"mutate": [{"op": "chmod", "path": "app/sub", "mode": "0755"}]},
+    {"docker": ["buildx", "prune", "--force", "--filter", "type=source.local"], "exitCode": 0},
+    {"cacheblame": ["build", "--format", "json", "--redact", "on", "--", "--build-arg", "CB_SENTINEL=@SENTINEL@", "-o", "type=cacheonly", "."], "exitCode": 0, "expect": true}
+  ],
+  "expectCauses": [{"code": "CB002", "step": 5, "confidence": "possible"}]
+}

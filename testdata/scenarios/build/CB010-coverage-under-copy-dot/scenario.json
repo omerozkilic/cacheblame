@@ -1,0 +1,9 @@
+{
+  "description": "A test run rewrites a coverage report that COPY . includes: the COPY misses with CB010 instead of CB001, with a fix that adds the path to a new .dockerignore.",
+  "steps": [
+    {"cacheblame": ["build", "--format", "json", "--redact", "on", "--", "--build-arg", "CB_SENTINEL=@SENTINEL@", "-o", "type=cacheonly", "."], "exitCode": 0},
+    {"mutate": [{"op": "write", "path": "coverage/lcov.info", "content": "TN:\nLF:2\n"}]},
+    {"cacheblame": ["build", "--format", "json", "--redact", "on", "--", "--build-arg", "CB_SENTINEL=@SENTINEL@", "-o", "type=cacheonly", "."], "exitCode": 0, "expect": true}
+  ],
+  "expectCauses": [{"code": "CB010", "step": 5, "confidence": "likely"}]
+}
