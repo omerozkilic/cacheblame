@@ -8,6 +8,8 @@
 [![Go Reference](https://pkg.go.dev/badge/github.com/omerozkilic/cacheblame.svg)](https://pkg.go.dev/github.com/omerozkilic/cacheblame)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 
+![cacheblame build: a first build, then a second build that names the changed file, the coverage directory and the stage that re-ran](docs/assets/demo.gif)
+
 **Status: pre-alpha — `cacheblame build` and `cacheblame explain` (v0.2) explain
 context-driven cache misses on a developer machine; `cacheblame lint` (v0.1) finds
 cache-hostile patterns without building.** See the [roadmap](docs/ROADMAP.md).

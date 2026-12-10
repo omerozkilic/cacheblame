@@ -19,7 +19,7 @@ Type "cacheblame build --progress=quiet ." Enter
 Sleep 25s
 
 Hide
-Type "clear && echo '// changed' >> src/main.go && mkdir -p coverage && echo data > coverage/out.txt" Enter
+Type "clear && echo 'echo done' >> src/app.sh && mkdir -p coverage && echo data > coverage/out.txt" Enter
 Show
 Type "# edit a source file, generate a coverage report, build again" Enter
 Sleep 800ms
