@@ -123,7 +123,7 @@ type BuildTrace struct {
 	Vertices           map[string]*Vertex // merged by digest
 	Order              []string           // digests in first-seen order
 	Warnings           []string           // non-JSON lines, in memory only
-	Started, Completed *time.Time         // earliest vertex start, latest vertex completion
+	Started, Completed *time.Time         // earliest start of an uncached vertex (of any if all cached), latest vertex completion
 }
 
 // String prints the source and counts only.
