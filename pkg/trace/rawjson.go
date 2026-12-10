@@ -136,13 +136,31 @@ func (p *Parser) Trace() *BuildTrace {
 		Order:    append([]string(nil), p.order...),
 		Warnings: append([]string(nil), p.warnings...),
 	}
+	var fromStarted *time.Time
 	for _, d := range p.order {
 		v := p.vertices[d]
 		t.Vertices[d] = v
-		t.Started = earliest(t.Started, v.Started)
+		// The docker driver reports an image source shared with an earlier
+		// build with that build's start; a build always loads its definition
+		// before any FROM, so a FROM starts the build only when nothing else
+		// started.
+		if isFromVertex(v) {
+			fromStarted = earliest(fromStarted, v.Started)
+		} else {
+			t.Started = earliest(t.Started, v.Started)
+		}
 		t.Completed = latest(t.Completed, v.Completed)
 	}
+	if t.Started == nil {
+		t.Started = fromStarted
+	}
 	return t
+}
+
+// isFromVertex reports whether v is the vertex of a FROM step.
+func isFromVertex(v *Vertex) bool {
+	text, ok := parseStepVertexName(v.Name())
+	return ok && strings.HasPrefix(text, "FROM ")
 }
 
 // ParseStream reads a whole rawjson stream. Lines longer than 4 MiB are an
