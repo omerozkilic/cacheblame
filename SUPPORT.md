@@ -1,10 +1,10 @@
 # Getting help
 
-- **Questions and ideas:** GitHub Discussions (enabled from v0.2). Until then,
-  open an issue with the `question` label.
+- **Questions and ideas:**
+  [GitHub Discussions](https://github.com/omerozkilic/cacheblame/discussions).
 - **Bugs:** open an issue using the bug report form. Include
-  `cacheblame version --format json`, your Docker/Buildx/BuildKit versions and a
-  redacted report.
+  `cacheblame version --format json`, `docker buildx version`, the builder's
+  driver and BuildKit version (`docker buildx inspect`) and a redacted report.
 - **Feature requests:** use the feature request form.
 - **Security issues:** see [SECURITY.md](SECURITY.md) — never in public issues.
 
