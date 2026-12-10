@@ -1,5 +1,8 @@
 blank_issues_enabled: false
 contact_links:
+  - name: Ask a question or share an idea
+    url: https://github.com/omerozkilic/cacheblame/discussions
+    about: Questions, ideas and show-and-tell belong in GitHub Discussions.
   - name: Report a security vulnerability
     url: https://github.com/omerozkilic/cacheblame/security/advisories/new
     about: Please report security issues privately, never in public issues.

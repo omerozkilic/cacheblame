@@ -22,7 +22,8 @@ import (
 //	#N CANCELED
 //	#N <t> <log line>
 //
-// #N numbers vertices in first-seen order. Lines that are not JSON (warnings,
+// #N numbers vertices in the order they start; a vertex BuildKit announces
+// before it runs is printed only once it starts, is cached or ends. Lines that are not JSON (warnings,
 // the failure code frame, "ERROR: …") are copied through as they are. Every
 // name, error message, log line and warning passes through the masker; a nil
 // masker (--redact off) still masks credentials. Progress is not safe for
@@ -35,11 +36,13 @@ type Progress struct {
 	vertices map[string]*progressVertex
 	order    []*progressVertex
 	last     int // number of the vertex that wrote the last line, 0 for none or a warning
+	next     int // number given to the last vertex printed
 	wrote    bool
 }
 
 type progressVertex struct {
-	num       int
+	num       int // 0 until the vertex prints its first line
+	name      string
 	named     bool
 	finished  bool
 	started   *time.Time
@@ -97,7 +100,7 @@ func (p *Progress) warning(s string) {
 func (p *Progress) lookup(digest string) *progressVertex {
 	pv, ok := p.vertices[digest]
 	if !ok {
-		pv = &progressVertex{num: len(p.order) + 1}
+		pv = &progressVertex{}
 		p.vertices[digest] = pv
 		p.order = append(p.order, pv)
 	}
@@ -107,10 +110,13 @@ func (p *Progress) lookup(digest string) *progressVertex {
 func (p *Progress) vertex(v *trace.Vertex) {
 	pv := p.lookup(v.Digest)
 	pv.started = v.Started
-	if !pv.named && v.Name() != "" {
-		pv.named = true
-		p.line(pv, p.m.String(v.Name()))
+	if v.Name() != "" {
+		pv.name = v.Name()
 	}
+	if v.Started == nil && !v.Cached && v.Completed == nil && !v.Failed && !v.Canceled {
+		return // announced, not running yet
+	}
+	p.header(pv)
 	if pv.finished {
 		return
 	}
@@ -138,8 +144,17 @@ func (p *Progress) vertex(v *trace.Vertex) {
 	}
 }
 
+// header prints the vertex name once, before its first other line.
+func (p *Progress) header(pv *progressVertex) {
+	if !pv.named && pv.name != "" {
+		pv.named = true
+		p.line(pv, p.m.String(pv.name))
+	}
+}
+
 func (p *Progress) log(l trace.Log) {
 	pv := p.lookup(l.Vertex)
+	p.header(pv)
 	data := l.Data
 	for len(data) > 0 {
 		i := bytes.IndexByte(data, '\n')
@@ -200,6 +215,10 @@ func (p *Progress) logLine(pv *progressVertex, at *time.Time, text string) {
 // line writes "#N text", separating blocks of different vertices with a
 // blank line as buildx does.
 func (p *Progress) line(pv *progressVertex, text string) {
+	if pv.num == 0 {
+		p.next++
+		pv.num = p.next
+	}
 	if p.wrote && p.last != pv.num {
 		p.write("\n")
 	}
