@@ -719,8 +719,13 @@ func notRecorded(r *report.Report, storeNone bool) {
 }
 
 // writeReport renders r in format to w; nothing is written when rendering
-// fails.
-func writeReport(w io.Writer, r *report.Report, format string, getenv func(string) string) error {
+// fails. With redacted set (--redact on, or auto in CI or without a
+// terminal), the text report shows a Dockerfile outside the build context
+// of p as <outside-context>/<base>; the JSON report keeps its paths.
+func writeReport(w io.Writer, r *report.Report, format string, getenv func(string) string, p *project, redacted bool) error {
+	if redacted && format != "json" {
+		showOutsideContextPaths(r, p)
+	}
 	var buf bytes.Buffer
 	ropt := render.Options{Color: useColor(isCharDevice(w), getenv("NO_COLOR"))}
 	var err error
@@ -734,6 +739,58 @@ func writeReport(w io.Writer, r *report.Report, format string, getenv func(strin
 	}
 	_, err = buf.WriteTo(w)
 	return err
+}
+
+// showOutsideContextPaths replaces, in r, the displayed path of p's
+// Dockerfile with <outside-context>/<base> when the Dockerfile lies outside
+// the build context (design §8, --redact on).
+func showOutsideContextPaths(r *report.Report, p *project) {
+	if p == nil || p.dockerfileDisplay == "" || p.dockerfileReal == "" || p.contextReal == "" {
+		return
+	}
+	shown := redact.OutsideContext(p.contextReal, p.dockerfileReal)
+	if !strings.HasPrefix(shown, "<outside-context>/") {
+		return
+	}
+	fix := func(f *string) {
+		if *f == p.dockerfileDisplay {
+			*f = shown
+		}
+	}
+	finding := func(f *report.Finding) {
+		fix(&f.Location.File)
+		for i := range f.Related {
+			fix(&f.Related[i].File)
+		}
+		if f.Fix != nil {
+			fix(&f.Fix.File)
+			for i := range f.Fix.Edits {
+				fix(&f.Fix.Edits[i].File)
+			}
+		}
+	}
+	fix(&r.Inputs.Dockerfile)
+	for i := range r.Findings {
+		finding(&r.Findings[i])
+	}
+	for i := range r.Causes {
+		finding(&r.Causes[i].Finding)
+	}
+	for _, s := range []*report.StepRef{r.FirstMiss, r.FailedStep} {
+		if s != nil {
+			fix(&s.Location.File)
+		}
+	}
+	if r.Consequences != nil {
+		for i := range r.Consequences.Steps {
+			fix(&r.Consequences.Steps[i].Location.File)
+		}
+	}
+	for i := range r.Notices {
+		if l := r.Notices[i].Location; l != nil {
+			fix(&l.File)
+		}
+	}
 }
 
 // exitFor maps r to the exit status of build and explain (D27), with a

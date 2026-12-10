@@ -165,7 +165,7 @@ func runBuild(ctx context.Context, info buildinfo.Info, opt buildOptions, stdout
 			}
 		}
 	}
-	if err := writeReport(out, r, opt.format, d.getenv); err != nil {
+	if err := writeReport(out, r, opt.format, d.getenv, b.project, b.masker != nil); err != nil {
 		return err
 	}
 	return exitFor(r, pol)

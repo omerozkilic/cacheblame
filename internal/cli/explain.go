@@ -140,7 +140,8 @@ func runExplain(ctx context.Context, info buildinfo.Info, opt explainOptions, st
 	if err != nil {
 		return err
 	}
-	if err := writeReport(stdout, r, opt.format, d.getenv); err != nil {
+	redacted := redactMode(opt.flags.redact, d.getenv, d.isTTY)
+	if err := writeReport(stdout, r, opt.format, d.getenv, x.project, redacted); err != nil {
 		return err
 	}
 	return exitFor(r, pol)
@@ -200,6 +201,7 @@ type explainRun struct {
 
 	rec        *trace.HistoryRecord // nil when the history does not hold the record
 	inspectErr string               // buildx's first error line when it does not
+	project    *project             // the project explained, once known
 }
 
 // fullRef is the record's <builder>/<node>/<id>.
@@ -390,6 +392,7 @@ func (x *explainRun) report(ctx context.Context, loc store.Location) (*report.Re
 	if err != nil {
 		return nil, err
 	}
+	x.project = p
 
 	platform := ""
 	if !strings.Contains(rec.Platform, ",") {
@@ -468,6 +471,7 @@ func (x *explainRun) storedReport(ctx context.Context, loc store.Location) (*rep
 	if err != nil {
 		return nil, err
 	}
+	x.project = p
 	rs, err := openRecordStore(loc, x.d)
 	if err != nil {
 		return nil, err
