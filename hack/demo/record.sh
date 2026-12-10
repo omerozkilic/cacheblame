@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
-# Records docs/assets/demo.gif with VHS (https://github.com/charmbracelet/vhs).
+# Re-records docs/assets/demo.gif with VHS (https://github.com/charmbracelet/vhs)
+# as a real terminal session. The committed GIF replays the real output of
+# these two builds as text; run this script to replace it with a recording.
 # Needs vhs, ttyd, ffmpeg, a running Docker daemon with buildx, and cacheblame
 # on the PATH. Nothing from your machine appears in the recording: the demo
 # project is copied to a temporary directory, HOME and the state and cache

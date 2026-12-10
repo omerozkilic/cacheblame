@@ -8,6 +8,8 @@
 [![Go Reference](https://pkg.go.dev/badge/github.com/omerozkilic/cacheblame.svg)](https://pkg.go.dev/github.com/omerozkilic/cacheblame)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 
+![cacheblame build: a first build, then a second build that names the changed file, the coverage directory and the stage that re-ran](docs/assets/demo.gif)
+
 **Status: pre-alpha — `cacheblame build` and `cacheblame explain` (v0.2) explain
 context-driven cache misses on a developer machine; `cacheblame lint` (v0.1) finds
 cache-hostile patterns without building.** See the [roadmap](docs/ROADMAP.md).
@@ -83,7 +85,7 @@ Every release publishes `checksums.txt`, signed keylessly with
 for each archive.
 
 ```bash
-VERSION=v0.1.0
+VERSION=v0.2.0
 cosign verify-blob \
   --bundle checksums.txt.sigstore.json \
   --certificate-identity "https://github.com/omerozkilic/cacheblame/.github/workflows/release.yml@refs/tags/${VERSION}" \
@@ -95,8 +97,8 @@ sha256sum --ignore-missing -c checksums.txt
 Container images are signed as well:
 
 ```bash
-cosign verify ghcr.io/omerozkilic/cacheblame:v0.1.0 \
-  --certificate-identity "https://github.com/omerozkilic/cacheblame/.github/workflows/release.yml@refs/tags/v0.1.0" \
+cosign verify ghcr.io/omerozkilic/cacheblame:v0.2.0 \
+  --certificate-identity "https://github.com/omerozkilic/cacheblame/.github/workflows/release.yml@refs/tags/v0.2.0" \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
 ```
 
