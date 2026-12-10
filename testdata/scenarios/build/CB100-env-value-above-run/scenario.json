@@ -1,0 +1,9 @@
+{
+  "description": "Changing the value of an ENV changes the RUN that reads it: CB100 at the RUN, located at the ENV line.",
+  "steps": [
+    {"cacheblame": ["build", "--format", "json", "--redact", "on", "--", "--build-arg", "CB_SENTINEL=@SENTINEL@", "-o", "type=cacheonly", "."], "exitCode": 0},
+    {"mutate": [{"op": "write", "path": "Dockerfile", "content": "FROM busybox:1.37@sha256:a7dbc319b1438115a207e11930dc4bb3e643dcb3ec0bdd694bb36cd8fad289ec\nRUN echo @NONCE@\nARG CB_SENTINEL\nRUN echo \"$CB_SENTINEL\"\nENV GREETING=bonjour\nRUN echo \"$GREETING\" > /out\nRUN cat /out\n"}]},
+    {"cacheblame": ["build", "--format", "json", "--redact", "on", "--", "--build-arg", "CB_SENTINEL=@SENTINEL@", "-o", "type=cacheonly", "."], "exitCode": 0, "expect": true}
+  ],
+  "expectCauses": [{"code": "CB100", "step": 6, "confidence": "likely"}]
+}

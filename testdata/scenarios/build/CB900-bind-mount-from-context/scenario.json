@@ -1,0 +1,9 @@
+{
+  "description": "Editing a file that a RUN reads through a bind mount of the build context: the RUN misses with CB900 no-input-change, whose summary names the bind mount.",
+  "steps": [
+    {"cacheblame": ["build", "--format", "json", "--redact", "on", "--", "--build-arg", "CB_SENTINEL=@SENTINEL@", "-o", "type=cacheonly", "."], "exitCode": 0},
+    {"mutate": [{"op": "write", "path": "app/a.txt", "content": "v2\n"}]},
+    {"cacheblame": ["build", "--format", "json", "--redact", "on", "--", "--build-arg", "CB_SENTINEL=@SENTINEL@", "-o", "type=cacheonly", "."], "exitCode": 0, "expect": true}
+  ],
+  "expectCauses": [{"code": "CB900", "step": 5, "confidence": "possible", "reason": "no-input-change"}]
+}
