@@ -1,0 +1,9 @@
+{
+  "description": "Excluding a copied file in the ignore file removes it from the context: the COPY misses with CB003 listing the removed path.",
+  "steps": [
+    {"cacheblame": ["build", "--format", "json", "--redact", "on", "--", "--build-arg", "CB_SENTINEL=@SENTINEL@", "-o", "type=cacheonly", "."], "exitCode": 0},
+    {"mutate": [{"op": "append", "path": ".dockerignore", "content": "app/notes.txt\n"}]},
+    {"cacheblame": ["build", "--format", "json", "--redact", "on", "--", "--build-arg", "CB_SENTINEL=@SENTINEL@", "-o", "type=cacheonly", "."], "exitCode": 0, "expect": true}
+  ],
+  "expectCauses": [{"code": "CB003", "step": 5, "confidence": "likely"}]
+}

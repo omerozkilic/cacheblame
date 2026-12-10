@@ -118,6 +118,47 @@ func TestParseMergesByDigest(t *testing.T) {
 	}
 }
 
+// TestParseStartedIgnoresReplayedCachedVertex: on the docker driver
+// BuildKit can replay a vertex that an earlier build ran (here the FROM of
+// a shared base image) with that build's timestamps, first uncached and then
+// cached. The build starts with its first vertex that was not cached, not
+// with the replayed start; otherwise the earlier build would look as if it
+// completed after this one started.
+func TestParseStartedIgnoresReplayedCachedVertex(t *testing.T) {
+	stream := strings.Join([]string{
+		`{"vertexes":[{"digest":"sha256:def","name":"[internal] load build definition from Dockerfile","started":"2026-12-10T02:19:01.443773675Z","completed":"2026-12-10T02:19:01.446352863Z"}]}`,
+		`{"vertexes":[{"digest":"sha256:from","name":"[1/2] FROM docker.io/library/busybox:1.37","started":"2026-12-10T02:19:00.671412036Z","completed":"2026-12-10T02:19:00.679442309Z"}]}`,
+		`{"vertexes":[{"digest":"sha256:from","name":"[1/2] FROM docker.io/library/busybox:1.37","started":"2026-12-10T02:19:00.679546924Z","completed":"2026-12-10T02:19:00.679557169Z","cached":true}]}`,
+		`{"vertexes":[{"digest":"sha256:copy","inputs":["sha256:from"],"name":"[2/2] COPY app/ /app/","started":"2026-12-10T02:19:01.462806966Z","completed":"2026-12-10T02:19:01.467331807Z"}]}`,
+	}, "\n")
+	tr, err := ParseStream(strings.NewReader(stream), SourceRawJSON)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if tr.Started == nil || !tr.Started.Equal(mustTime(t, "2026-12-10T02:19:01.443773675Z")) {
+		t.Errorf("trace Started = %v, want the earliest start of a vertex that was not cached", tr.Started)
+	}
+	if tr.Completed == nil || !tr.Completed.Equal(mustTime(t, "2026-12-10T02:19:01.467331807Z")) {
+		t.Errorf("trace Completed = %v, want the latest vertex completion", tr.Completed)
+	}
+}
+
+// TestParseStartedAllCached: a trace whose vertices were all cached starts
+// with its earliest vertex start.
+func TestParseStartedAllCached(t *testing.T) {
+	stream := strings.Join([]string{
+		`{"vertexes":[{"digest":"sha256:a","name":"a","started":"2026-12-10T02:19:01.5Z","completed":"2026-12-10T02:19:01.6Z","cached":true}]}`,
+		`{"vertexes":[{"digest":"sha256:b","name":"b","started":"2026-12-10T02:19:01.4Z","completed":"2026-12-10T02:19:01.45Z","cached":true}]}`,
+	}, "\n")
+	tr, err := ParseStream(strings.NewReader(stream), SourceRawJSON)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if tr.Started == nil || !tr.Started.Equal(mustTime(t, "2026-12-10T02:19:01.4Z")) {
+		t.Errorf("trace Started = %v, want the earliest vertex start", tr.Started)
+	}
+}
+
 // TestParseCachedCountMatchesHistory checks every recorded live stream against
 // the NumCachedSteps of its history record.
 func TestParseCachedCountMatchesHistory(t *testing.T) {
