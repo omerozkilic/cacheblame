@@ -1,0 +1,77 @@
+{
+  "kind": "cacheblame.report",
+  "schemaVersion": 1,
+  "tool": {
+    "name": "cacheblame",
+    "version": "v0.0.0-scenario"
+  },
+  "command": "build",
+  "status": "hit",
+  "mode": "simple",
+  "inputs": {
+    "context": ".",
+    "dockerfile": "Dockerfile",
+    "buildArgs": [
+      "CB_SENTINEL"
+    ]
+  },
+  "build": {
+    "ref": "<ref>",
+    "builder": {
+      "name": "<builder>",
+      "node": "<node>",
+      "driver": "<driver>",
+      "buildkitVersion": "<version>"
+    },
+    "startedAt": "<time>",
+    "completedAt": "<time>",
+    "duration": "<duration>",
+    "durationMs": 0,
+    "fingerprint": "<id>"
+  },
+  "baseline": {
+    "kind": "previous-local-build",
+    "id": "<id>",
+    "createdAt": "<time>",
+    "builder": {
+      "name": "<builder>",
+      "node": "<node>",
+      "driver": "<driver>",
+      "buildkitVersion": "<version>"
+    },
+    "buildRef": "<ref>",
+    "cacheSource": {
+      "type": "builder",
+      "name": "<builder>"
+    },
+    "tiedBy": "same-builder",
+    "fingerprintSchemaVersion": 1
+  },
+  "trace": {
+    "source": "rawjson",
+    "steps": 5,
+    "cached": 5,
+    "executed": 0,
+    "failed": 0,
+    "notRun": 0,
+    "duration": "<duration>",
+    "durationMs": 0
+  },
+  "summary": {
+    "findings": 0,
+    "bySeverity": {
+      "error": 0,
+      "warning": 0,
+      "note": 0
+    },
+    "causes": 0,
+    "causesBySeverity": {
+      "error": 0,
+      "warning": 0,
+      "note": 0
+    }
+  },
+  "causes": [],
+  "findings": [],
+  "notices": []
+}

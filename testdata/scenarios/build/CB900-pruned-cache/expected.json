@@ -1,0 +1,185 @@
+{
+  "kind": "cacheblame.report",
+  "schemaVersion": 1,
+  "tool": {
+    "name": "cacheblame",
+    "version": "v0.0.0-scenario"
+  },
+  "command": "build",
+  "status": "miss",
+  "mode": "simple",
+  "inputs": {
+    "context": ".",
+    "dockerfile": "Dockerfile",
+    "buildArgs": [
+      "CB_SENTINEL"
+    ]
+  },
+  "build": {
+    "ref": "<ref>",
+    "builder": {
+      "name": "<builder>",
+      "node": "<node>",
+      "driver": "<driver>",
+      "buildkitVersion": "<version>"
+    },
+    "startedAt": "<time>",
+    "completedAt": "<time>",
+    "duration": "<duration>",
+    "durationMs": 0,
+    "fingerprint": "<id>"
+  },
+  "baseline": {
+    "kind": "previous-local-build",
+    "id": "<id>",
+    "createdAt": "<time>",
+    "builder": {
+      "name": "<builder>",
+      "node": "<node>",
+      "driver": "<driver>",
+      "buildkitVersion": "<version>"
+    },
+    "buildRef": "<ref>",
+    "cacheSource": {
+      "type": "builder",
+      "name": "<builder>"
+    },
+    "tiedBy": "same-builder",
+    "fingerprintSchemaVersion": 1
+  },
+  "trace": {
+    "source": "rawjson",
+    "steps": 5,
+    "cached": 1,
+    "executed": 4,
+    "failed": 0,
+    "notRun": 0,
+    "duration": "<duration>",
+    "durationMs": 0
+  },
+  "firstMiss": {
+    "step": 2,
+    "of": 6,
+    "stage": "stage-0",
+    "stageStep": 2,
+    "instruction": "RUN echo @NONCE@",
+    "location": {
+      "file": "Dockerfile",
+      "line": 2,
+      "endLine": 2
+    },
+    "durationMs": 0
+  },
+  "summary": {
+    "findings": 0,
+    "bySeverity": {
+      "error": 0,
+      "warning": 0,
+      "note": 0
+    },
+    "causes": 1,
+    "causesBySeverity": {
+      "error": 0,
+      "warning": 1,
+      "note": 0
+    }
+  },
+  "causes": [
+    {
+      "code": "CB900",
+      "title": "Cause not determined",
+      "severity": "warning",
+      "confidence": "possible",
+      "summary": "RUN on line 2 missed although every input cacheblame records is unchanged since the baseline; the build cache may have been pruned or the builder recreated",
+      "location": {
+        "file": "Dockerfile",
+        "line": 2,
+        "endLine": 2
+      },
+      "evidence": {
+        "reason": "no-input-change"
+      },
+      "docs": "https://github.com/omerozkilic/cacheblame/blob/main/docs/codes/CB900.md",
+      "step": 2
+    }
+  ],
+  "consequences": {
+    "rerunSteps": [
+      4,
+      5,
+      6
+    ],
+    "stages": [
+      "stage-0"
+    ],
+    "steps": [
+      {
+        "step": 4,
+        "of": 6,
+        "stage": "stage-0",
+        "stageStep": 4,
+        "instruction": "RUN echo \"$CB_SENTINEL\"",
+        "location": {
+          "file": "Dockerfile",
+          "line": 4,
+          "endLine": 4
+        },
+        "durationMs": 0,
+        "because": {
+          "kind": "parent-step",
+          "step": 2
+        }
+      },
+      {
+        "step": 5,
+        "of": 6,
+        "stage": "stage-0",
+        "stageStep": 5,
+        "instruction": "COPY app/ /app/",
+        "location": {
+          "file": "Dockerfile",
+          "line": 5,
+          "endLine": 5
+        },
+        "durationMs": 0,
+        "because": {
+          "kind": "parent-step",
+          "step": 4
+        }
+      },
+      {
+        "step": 6,
+        "of": 6,
+        "stage": "stage-0",
+        "stageStep": 6,
+        "instruction": "RUN cat /app/a.txt",
+        "location": {
+          "file": "Dockerfile",
+          "line": 6,
+          "endLine": 6
+        },
+        "durationMs": 0,
+        "because": {
+          "kind": "parent-step",
+          "step": 5
+        }
+      }
+    ]
+  },
+  "estimatedLoss": {
+    "duration": "<duration>",
+    "durationMs": 0,
+    "wallClock": "<duration>",
+    "wallClockMs": 0,
+    "steps": [
+      2,
+      4,
+      5,
+      6
+    ],
+    "method": "rerun-step-durations",
+    "note": "Time the re-run steps took in this build. Cache hits would have taken close to zero, so this is an upper bound of the time a hit would have saved."
+  },
+  "findings": [],
+  "notices": []
+}

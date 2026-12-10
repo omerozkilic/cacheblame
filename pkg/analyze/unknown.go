@@ -47,6 +47,12 @@ func (unknownRule) Explain(c *ruleCtx, root trace.Root, d StepDiff) []report.Cau
 	case d.Instruction.Changed || d.Selection != nil && len(d.Selection.Changes) > 0:
 		// A recorded change no other rule claimed.
 		cause.Summary = head + "; its recorded inputs changed since the baseline in a way cacheblame does not explain"
+	case c.bindsContext(root.Step):
+		// Files a bind mount reads from the context are not recorded.
+		ev.Reason = reasonNoInputChange
+		cause.Summary = head + " although every input cacheblame records is unchanged since the baseline; " +
+			"it reads the build context through RUN --mount=type=bind, whose files cacheblame does not compare yet, " +
+			"so one of them may have changed, or the build cache may have been pruned or the builder recreated"
 	default:
 		ev.Reason = reasonNoInputChange
 		cause.Summary = head + " although every input cacheblame records is unchanged since the baseline; " +
@@ -54,6 +60,32 @@ func (unknownRule) Explain(c *ruleCtx, root trace.Root, d StepDiff) []report.Cau
 	}
 	cause.Evidence, _ = json.Marshal(ev)
 	return []report.Cause{cause}
+}
+
+// bindsContext reports whether step is a RUN with a bind mount (the default
+// mount type) of the build context, i.e. one without from=.
+func (c *ruleCtx) bindsContext(step int) bool {
+	st := c.planStep(step)
+	if st == nil || st.Instr == nil || st.Instr.Kind != "RUN" {
+		return false
+	}
+	for _, m := range mountOption.FindAllStringSubmatch(st.Instr.Original, -1) {
+		typ, from := "bind", ""
+		for opt := range strings.SplitSeq(m[1], ",") {
+			k, v, _ := strings.Cut(opt, "=")
+			v = strings.Trim(v, `"'`)
+			switch strings.ToLower(k) {
+			case "type":
+				typ = strings.ToLower(v)
+			case "from":
+				from = v
+			}
+		}
+		if typ == "bind" && from == "" {
+			return true
+		}
+	}
+	return false
 }
 
 // unmodelledInputs returns the kinds of inputs of a step diff that differ

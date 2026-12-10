@@ -4,12 +4,16 @@ import (
 	"bytes"
 	"compress/gzip"
 	"io"
+	"maps"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"testing"
+
+	"github.com/omerozkilic/cacheblame/pkg/codes"
 )
 
 const buildScenarios = "../../testdata/scenarios/build"
@@ -286,5 +290,123 @@ func TestSyncBufferIsNotReaderFrom(t *testing.T) {
 		ReadFrom(r io.Reader) (int64, error)
 	}); ok {
 		t.Error("syncBuffer implements io.ReaderFrom")
+	}
+}
+
+// buildCodes returns the IDs of the codes a build or explain report can
+// carry as causes: every code outside the lint family (CB010 is also a
+// static lint finding, so Static does not separate them).
+func buildCodes() []string {
+	var ids []string
+	for _, c := range codes.All() {
+		if c.Family != "lint" {
+			ids = append(ids, c.ID)
+		}
+	}
+	return ids
+}
+
+// CB900 reasons and the CB002 scenario that every catalog must cover.
+var (
+	cb900Reasons  = []string{"no-input-change", "unmodelled-input"}
+	freshSyncName = "fresh-sync"
+)
+
+// scenarioCoverageGaps returns what a catalog of build scenarios (by
+// directory name) does not cover: a build code no scenario expects, a CB900
+// reason no scenario expects, or a CB002 scenario whose name says
+// fresh-sync.
+func scenarioCoverageGaps(scenarios map[string]*BuildScenario, buildCodes []string) []string {
+	covered := map[string]bool{}
+	reasons := map[string]bool{}
+	freshSync := false
+	for name, sc := range scenarios {
+		for _, c := range sc.ExpectCauses {
+			covered[c.Code] = true
+			if c.Code == "CB900" && c.Reason != "" {
+				reasons[c.Reason] = true
+			}
+			if c.Code == "CB002" && strings.Contains(name, freshSyncName) {
+				freshSync = true
+			}
+		}
+	}
+	var gaps []string
+	for _, id := range buildCodes {
+		if !covered[id] {
+			gaps = append(gaps, "no scenario expects "+id)
+		}
+	}
+	for _, r := range cb900Reasons {
+		if !reasons[r] {
+			gaps = append(gaps, "no scenario expects CB900 with reason "+r)
+		}
+	}
+	if !freshSync {
+		gaps = append(gaps, "no "+freshSyncName+" scenario expects CB002")
+	}
+	return gaps
+}
+
+// TestEveryBuildCodeHasScenario reads the scenario files only: it needs no
+// Docker and runs in every CI job.
+func TestEveryBuildCodeHasScenario(t *testing.T) {
+	ids := buildCodes()
+	for _, want := range []string{"CB001", "CB002", "CB003", "CB010", "CB100", "CB101", "CB900"} {
+		if !slices.Contains(ids, want) {
+			t.Errorf("build codes %v do not include %s", ids, want)
+		}
+	}
+	scenarios := map[string]*BuildScenario{}
+	for _, name := range scenarioDirs(t, buildScenarios) {
+		sc, err := LoadBuildScenario(filepath.Join(buildScenarios, name))
+		if err != nil {
+			t.Fatal(err)
+		}
+		scenarios[name] = sc
+	}
+	for _, gap := range scenarioCoverageGaps(scenarios, ids) {
+		t.Error(gap)
+	}
+}
+
+func TestScenarioCoverageGaps(t *testing.T) {
+	sc := func(causes ...ExpectCause) *BuildScenario { return &BuildScenario{ExpectCauses: causes} }
+	full := map[string]*BuildScenario{
+		"CB001-a":                   sc(ExpectCause{Code: "CB001"}),
+		"CB002-dir-mode-fresh-sync": sc(ExpectCause{Code: "CB002"}),
+		"CB900-pruned":              sc(ExpectCause{Code: "CB900", Reason: "no-input-change"}),
+		"CB900-arg":                 sc(ExpectCause{Code: "CB900", Reason: "unmodelled-input"}),
+		"CB001-negative-touch":      sc(),
+	}
+	codes := []string{"CB001", "CB002", "CB900"}
+	if gaps := scenarioCoverageGaps(full, codes); len(gaps) != 0 {
+		t.Errorf("gaps = %q, want none", gaps)
+	}
+	tests := []struct {
+		name   string
+		remove string
+		codes  []string
+		want   string
+	}{
+		{"code without scenario", "", []string{"CB001", "CB002", "CB003", "CB900"}, "no scenario expects CB003"},
+		{"missing reason", "CB900-arg", codes, "reason unmodelled-input"},
+		{"missing fresh sync", "CB002-dir-mode-fresh-sync", codes, "fresh-sync"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			m := maps.Clone(full)
+			delete(m, tt.remove)
+			gaps := scenarioCoverageGaps(m, tt.codes)
+			if !slices.ContainsFunc(gaps, func(g string) bool { return strings.Contains(g, tt.want) }) {
+				t.Errorf("gaps = %q, want one mentioning %q", gaps, tt.want)
+			}
+		})
+	}
+	m := maps.Clone(full)
+	m["CB003-plain-fresh-sync"] = sc(ExpectCause{Code: "CB003"})
+	delete(m, "CB002-dir-mode-fresh-sync")
+	if gaps := scenarioCoverageGaps(m, codes); !slices.ContainsFunc(gaps, func(g string) bool { return strings.Contains(g, "fresh-sync") }) {
+		t.Errorf("gaps = %q: a fresh-sync scenario without CB002 must not count", gaps)
 	}
 }

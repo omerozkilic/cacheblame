@@ -1,0 +1,9 @@
+{
+  "description": "Pruning the builder cache between two identical builds: the first step that misses is reported as CB900 no-input-change.",
+  "steps": [
+    {"cacheblame": ["build", "--format", "json", "--redact", "on", "--", "--build-arg", "CB_SENTINEL=@SENTINEL@", "-o", "type=cacheonly", "."], "exitCode": 0},
+    {"docker": ["buildx", "prune", "--force", "--all"], "exitCode": 0},
+    {"cacheblame": ["build", "--format", "json", "--redact", "on", "--", "--build-arg", "CB_SENTINEL=@SENTINEL@", "-o", "type=cacheonly", "."], "exitCode": 0, "expect": true}
+  ],
+  "expectCauses": [{"code": "CB900", "step": 2, "confidence": "possible", "reason": "no-input-change"}]
+}

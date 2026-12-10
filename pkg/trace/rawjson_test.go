@@ -302,3 +302,34 @@ func TestParseStreamLineLimit(t *testing.T) {
 		t.Errorf("ParseStream(1 MiB line): %v, %+v", err, tr)
 	}
 }
+
+func TestTraceStartedIgnoresSharedImageSource(t *testing.T) {
+	// With the docker driver an image source vertex shared with an earlier
+	// build is reported with that build's start time. Every build loads its
+	// definition before any FROM, so a FROM vertex never starts a build.
+	stream := `{"vertexes":[{"digest":"sha256:def","name":"[internal] load build definition from Dockerfile","started":"2026-12-10T02:19:02.300000000Z","completed":"2026-12-10T02:19:02.310000000Z"}]}
+{"vertexes":[{"digest":"sha256:from","name":"[1/5] FROM docker.io/library/busybox:1.37","started":"2026-12-10T02:19:00.671015170Z","completed":"2026-12-10T02:19:00.679045443Z"}]}
+{"vertexes":[{"digest":"sha256:from","name":"[1/5] FROM docker.io/library/busybox:1.37","started":"2026-12-10T02:19:00.679150058Z","completed":"2026-12-10T02:19:00.679160303Z","cached":true}]}
+{"vertexes":[{"digest":"sha256:run","inputs":["sha256:from"],"name":"[2/5] RUN echo hi","started":"2026-12-10T02:19:02.320000000Z","completed":"2026-12-10T02:19:02.500000000Z"}]}
+`
+	tr, err := ParseStream(strings.NewReader(stream), SourceRawJSON)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := mustTime(t, "2026-12-10T02:19:02.3Z"); tr.Started == nil || !tr.Started.Equal(want) {
+		t.Errorf("trace Started = %v, want %v (the build definition, not the shared FROM)", tr.Started, want)
+	}
+	if want := mustTime(t, "2026-12-10T02:19:02.5Z"); tr.Completed == nil || !tr.Completed.Equal(want) {
+		t.Errorf("trace Completed = %v, want %v", tr.Completed, want)
+	}
+
+	only := `{"vertexes":[{"digest":"sha256:from","name":"[1/1] FROM docker.io/library/busybox:1.37","started":"2026-12-10T02:19:00.671015170Z","completed":"2026-12-10T02:19:00.679045443Z"}]}
+`
+	tr, err = ParseStream(strings.NewReader(only), SourceRawJSON)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if tr.Started == nil {
+		t.Error("trace Started = nil, want the FROM start when no other vertex started")
+	}
+}
