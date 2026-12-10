@@ -7,28 +7,22 @@
 #3 [internal] load .dockerignore
 #3 DONE 0.0s
 
-#4 [stage-2 1/1] COPY --from=bad /a.txt /
+#4 [internal] load build context
+#4 DONE 0.0s
 
-#5 [bad 3/3] RUN echo failing && exit 3
+#5 [bad 1/3] FROM docker.io/library/busybox:1.37@sha256:a7dbc319b1438115a207e11930dc4bb3e643dcb3ec0bdd694bb36cd8fad289ec
+#5 DONE 0.0s
 
-#6 [bad 2/3] COPY a.txt /
+#6 [ok 2/2] RUN sleep 1 && echo fine > /ok
 
-#7 [internal] load build context
-
-#8 [ok 2/2] RUN sleep 1 && echo fine > /ok
-
-#9 [bad 1/3] FROM docker.io/library/busybox:1.37@sha256:a7dbc319b1438115a207e11930dc4bb3e643dcb3ec0bdd694bb36cd8fad289ec
-
+#7 [bad 2/3] COPY a.txt /
 #7 DONE 0.0s
 
-#9 DONE 0.0s
+#8 [bad 3/3] RUN echo failing && exit 3
+#8 0.118 failing
+#8 ERROR process "/bin/sh -c echo failing && exit 3" did not complete successfully: exit code: 3
 
-#6 DONE 0.0s
-
-#5 0.118 failing
-#5 ERROR process "/bin/sh -c echo failing && exit 3" did not complete successfully: exit code: 3
-
-#8 CANCELED
+#6 CANCELED
 
 Dockerfile:6
 --------------------

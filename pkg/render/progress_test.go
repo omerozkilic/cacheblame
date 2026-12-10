@@ -97,7 +97,7 @@ func TestProgressCopiesWarningsVerbatim(t *testing.T) {
 	for _, want := range []string{
 		"\n   6 | >>> RUN echo failing && exit 3\n",
 		"\n--------------------\n",
-		"\n#8 CANCELED\n",
+		"\n#6 CANCELED\n",
 		"\nERROR: failed to build: failed to solve: process \"/bin/sh -c echo failing && exit 3\" did not complete successfully: exit code: 3\n",
 	} {
 		if !strings.Contains(got, want) {
@@ -158,5 +158,23 @@ func TestProgressMasksPrivateKeyBodyAcrossLogLines(t *testing.T) {
 	}
 	if !strings.Contains(got, "#1 0.000 after\n") {
 		t.Errorf("line after the key missing:\n%s", got)
+	}
+}
+
+// TestProgressWaitsForStart checks that a vertex BuildKit announces before it
+// runs is printed, and numbered, only once it starts, as buildx does.
+func TestProgressWaitsForStart(t *testing.T) {
+	lines := [][]byte{
+		[]byte(`{"vertexes":[{"digest":"sha256:01","name":"[1/2] FROM base"},{"digest":"sha256:02","name":"[2/2] RUN later","inputs":["sha256:01"]}]}`),
+		[]byte(`{"vertexes":[{"digest":"sha256:01","name":"[1/2] FROM base","started":"2026-12-08T10:00:00Z","completed":"2026-12-08T10:00:01Z","cached":true}]}`),
+		[]byte(`{"vertexes":[{"digest":"sha256:02","name":"[2/2] RUN later","inputs":["sha256:01"],"started":"2026-12-08T10:00:01Z"}]}`),
+	}
+	got := replay(t, lines, nil, "plain")
+	first, later := strings.Index(got, "#1 [1/2] FROM base"), strings.Index(got, "#2 [2/2] RUN later")
+	if first < 0 || later < 0 {
+		t.Fatalf("headers missing:\n%s", got)
+	}
+	if cached := strings.Index(got, "#1 CACHED"); cached < 0 || cached > later {
+		t.Errorf("RUN header printed before it started:\n%s", got)
 	}
 }
