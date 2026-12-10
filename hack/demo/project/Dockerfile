@@ -1,10 +1,10 @@
-FROM golang:1.24-alpine AS build
+FROM busybox:1.37 AS build
 WORKDIR /app
-COPY go.mod ./
-RUN go mod download
+COPY package.txt ./
+RUN cat package.txt > deps.txt
 COPY . .
-RUN go build -o /out/hello ./src
+RUN wc -l src/app.sh > size.txt
 
-FROM alpine:3.21
-COPY --from=build /out/hello /usr/local/bin/hello
-CMD ["hello"]
+FROM busybox:1.37
+COPY --from=build /app/size.txt /size.txt
+CMD ["cat", "/size.txt"]
