@@ -11,6 +11,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/spf13/cobra"
@@ -285,12 +286,20 @@ func (b *buildRun) stream(ctx context.Context, runner buildx.Runner) error {
 	defer func() { _ = os.RemoveAll(metaDir) }()
 	metaPath := filepath.Join(metaDir, "metadata.json")
 
+	// buildx's stdout shares stderr with the progress, which is written
+	// from the runner's callback goroutine while os/exec copies the stdout
+	// from another one: writes are serialised, and the writer is not an
+	// io.ReaderFrom, whose ReadFrom would hold the buffer while it blocks.
+	stderr := &lockedWriter{w: b.stderr}
 	mode := b.progressMode()
-	progress := render.NewProgress(b.stderr, b.masker, mode)
+	progress := render.NewProgress(stderr, b.masker, mode)
 	silent := mode == "quiet" || mode == "none"
 	parser := trace.NewParser(trace.SourceRawJSON)
 	vertexSeen := false
-	buildStdout := b.stderr // buildx writes nothing to stdout unless it owns it
+	var buildStdout io.Writer = stderr // buildx writes nothing to stdout unless it owns it
+	if f, ok := b.stderr.(*os.File); ok {
+		buildStdout = f // docker inherits the file: no copy goroutine
+	}
 	if b.inv.StdoutUsed {
 		buildStdout = b.stdout
 	}
@@ -305,7 +314,7 @@ func (b *buildRun) stream(ctx context.Context, runner buildx.Runner) error {
 			progress.Handle(ev)
 			if silent && ev.Warning != "" && b.inv.Quiet {
 				// buildx -q still prints its errors.
-				_, _ = fmt.Fprintln(b.stderr, b.masker.String(ev.Warning))
+				_, _ = fmt.Fprintln(stderr, b.masker.String(ev.Warning))
 			}
 		})
 	progress.Close()
@@ -326,6 +335,18 @@ func (b *buildRun) stream(ctx context.Context, runner buildx.Runner) error {
 		return fmt.Errorf("cannot read the build's metadata file: %w", pathlessError(err))
 	}
 	return nil
+}
+
+// lockedWriter serialises writes to w. It deliberately has no ReadFrom.
+type lockedWriter struct {
+	mu sync.Mutex
+	w  io.Writer
+}
+
+func (l *lockedWriter) Write(p []byte) (int, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.w.Write(p)
 }
 
 // readMetadata decodes the metadata file of the build, copies it to the
