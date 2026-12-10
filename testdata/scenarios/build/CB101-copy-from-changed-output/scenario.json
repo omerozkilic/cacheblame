@@ -1,0 +1,9 @@
+{
+  "description": "An edited RUN in an upstream stage writes a different file: the RUN misses with CB100 and the COPY --from that reads it misses with CB101.",
+  "steps": [
+    {"cacheblame": ["build", "--format", "json", "--redact", "on", "--", "--build-arg", "CB_SENTINEL=@SENTINEL@", "-o", "type=cacheonly", "."], "exitCode": 0},
+    {"mutate": [{"op": "write", "path": "Dockerfile", "content": "FROM busybox:1.37@sha256:a7dbc319b1438115a207e11930dc4bb3e643dcb3ec0bdd694bb36cd8fad289ec AS builder\nRUN echo @NONCE@\nARG CB_SENTINEL\nRUN echo \"$CB_SENTINEL\"\nRUN echo two > /out\n\nFROM busybox:1.37@sha256:a7dbc319b1438115a207e11930dc4bb3e643dcb3ec0bdd694bb36cd8fad289ec\nRUN echo @NONCE@\nCOPY --from=builder /out /out\nRUN cat /out\n"}]},
+    {"cacheblame": ["build", "--format", "json", "--redact", "on", "--", "--build-arg", "CB_SENTINEL=@SENTINEL@", "-o", "type=cacheonly", "."], "exitCode": 0, "expect": true}
+  ],
+  "expectCauses": [{"code": "CB100", "step": 5, "confidence": "likely"}, {"code": "CB101", "step": 8, "confidence": "likely"}]
+}

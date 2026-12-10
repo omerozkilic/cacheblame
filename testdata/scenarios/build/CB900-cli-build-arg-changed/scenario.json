@@ -1,0 +1,8 @@
+{
+  "description": "Changing a build argument passed on the command line: the RUN that reads it misses with CB900 unmodelled-input naming build-arg; the values never appear.",
+  "steps": [
+    {"cacheblame": ["build", "--format", "json", "--redact", "on", "--", "--build-arg", "CB_SENTINEL=@SENTINEL@", "--build-arg", "V=@SENTINEL@-a", "-o", "type=cacheonly", "."], "exitCode": 0},
+    {"cacheblame": ["build", "--format", "json", "--redact", "on", "--", "--build-arg", "CB_SENTINEL=@SENTINEL@", "--build-arg", "V=@SENTINEL@-b", "-o", "type=cacheonly", "."], "exitCode": 0, "expect": true}
+  ],
+  "expectCauses": [{"code": "CB900", "step": 6, "confidence": "possible", "reason": "unmodelled-input"}]
+}

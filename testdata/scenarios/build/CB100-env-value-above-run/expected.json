@@ -1,0 +1,161 @@
+{
+  "kind": "cacheblame.report",
+  "schemaVersion": 1,
+  "tool": {
+    "name": "cacheblame",
+    "version": "v0.0.0-scenario"
+  },
+  "command": "build",
+  "status": "miss",
+  "mode": "simple",
+  "inputs": {
+    "context": ".",
+    "dockerfile": "Dockerfile",
+    "buildArgs": [
+      "CB_SENTINEL"
+    ]
+  },
+  "build": {
+    "ref": "<ref>",
+    "builder": {
+      "name": "<builder>",
+      "node": "<node>",
+      "driver": "<driver>",
+      "buildkitVersion": "<version>"
+    },
+    "startedAt": "<time>",
+    "completedAt": "<time>",
+    "duration": "<duration>",
+    "durationMs": 0,
+    "fingerprint": "<id>"
+  },
+  "baseline": {
+    "kind": "previous-local-build",
+    "id": "<id>",
+    "createdAt": "<time>",
+    "builder": {
+      "name": "<builder>",
+      "node": "<node>",
+      "driver": "<driver>",
+      "buildkitVersion": "<version>"
+    },
+    "buildRef": "<ref>",
+    "cacheSource": {
+      "type": "builder",
+      "name": "<builder>"
+    },
+    "tiedBy": "same-builder",
+    "fingerprintSchemaVersion": 1
+  },
+  "trace": {
+    "source": "rawjson",
+    "steps": 5,
+    "cached": 3,
+    "executed": 2,
+    "failed": 0,
+    "notRun": 0,
+    "duration": "<duration>",
+    "durationMs": 0
+  },
+  "firstMiss": {
+    "step": 6,
+    "of": 7,
+    "stage": "stage-0",
+    "stageStep": 6,
+    "instruction": "RUN echo \"$GREETING\" > /out",
+    "location": {
+      "file": "Dockerfile",
+      "line": 6,
+      "endLine": 6
+    },
+    "durationMs": 0
+  },
+  "summary": {
+    "findings": 0,
+    "bySeverity": {
+      "error": 0,
+      "warning": 0,
+      "note": 0
+    },
+    "causes": 1,
+    "causesBySeverity": {
+      "error": 0,
+      "warning": 0,
+      "note": 1
+    }
+  },
+  "causes": [
+    {
+      "code": "CB100",
+      "title": "Instruction changed",
+      "severity": "note",
+      "confidence": "likely",
+      "summary": "RUN on line 6 missed because the value of GREETING set by ENV on line 5 changed since the baseline",
+      "location": {
+        "file": "Dockerfile",
+        "line": 5,
+        "endLine": 5
+      },
+      "related": [
+        {
+          "file": "Dockerfile",
+          "line": 6,
+          "endLine": 6,
+          "role": "invalidated-step"
+        }
+      ],
+      "evidence": {
+        "instruction": "ENV",
+        "change": "value",
+        "before": "ENV GREETING=…",
+        "after": "ENV GREETING=…",
+        "keys": [
+          "GREETING"
+        ]
+      },
+      "docs": "https://github.com/omerozkilic/cacheblame/blob/main/docs/codes/CB100.md",
+      "step": 6
+    }
+  ],
+  "consequences": {
+    "rerunSteps": [
+      7
+    ],
+    "stages": [
+      "stage-0"
+    ],
+    "steps": [
+      {
+        "step": 7,
+        "of": 7,
+        "stage": "stage-0",
+        "stageStep": 7,
+        "instruction": "RUN cat /out",
+        "location": {
+          "file": "Dockerfile",
+          "line": 7,
+          "endLine": 7
+        },
+        "durationMs": 0,
+        "because": {
+          "kind": "parent-step",
+          "step": 6
+        }
+      }
+    ]
+  },
+  "estimatedLoss": {
+    "duration": "<duration>",
+    "durationMs": 0,
+    "wallClock": "<duration>",
+    "wallClockMs": 0,
+    "steps": [
+      6,
+      7
+    ],
+    "method": "rerun-step-durations",
+    "note": "Time the re-run steps took in this build. Cache hits would have taken close to zero, so this is an upper bound of the time a hit would have saved."
+  },
+  "findings": [],
+  "notices": []
+}

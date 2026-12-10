@@ -17,7 +17,7 @@ changes. By participating you agree to follow the [Code of Conduct](CODE_OF_COND
 Prerequisites:
 
 - Go 1.26 or newer
-- Docker with Buildx (needed from v0.2 for integration tests)
+- Docker with Buildx v0.39.0 or newer (for the build scenarios)
 - [golangci-lint](https://golangci-lint.run/) v2, built with Go 1.26 or newer
 - `make`
 
@@ -37,6 +37,40 @@ make test lint build
    them with `go test ./... -update` and review the diff before committing.
 4. Run `make test lint` locally.
 5. Open a pull request and fill in the template. CI must be green.
+
+## Build scenarios
+
+`build` and `explain` are tested against real BuildKit by the scenario catalog in
+[`testdata/scenarios/build/`](testdata/scenarios/build/README.md): one directory
+per case, built, changed and built again, with the expected causes and a golden
+report. They skip unless `CACHEBLAME_BUILD_SCENARIOS=1` is set. CI pins buildx
+v0.39.0 and BuildKit v0.35.1 in a builder of its own; to run them the same way:
+
+```bash
+docker buildx create --name cacheblame-scenarios --driver docker-container \
+  --driver-opt image=moby/buildkit:v0.35.1
+CACHEBLAME_BUILD_SCENARIOS=1 BUILDX_BUILDER=cacheblame-scenarios \
+  go test ./internal/scenario/ -run TestBuildScenarios -count=1 -v
+```
+
+`BUILDX_BUILDER` selects the builder (default: the current one). Add `-update` to
+rewrite a scenario's `expected.json`, and review the diff. The runner points
+`XDG_STATE_HOME`, `XDG_CACHE_HOME` and `CACHEBLAME_STORE` at temporary
+directories, so your own store and hash cache are not touched. The scenario
+README explains how to add one; `go test ./internal/scenario/ -run
+TestBuildScenarioFilesValid` checks scenario files without Docker.
+
+## Performance check
+
+Fingerprinting a 50,000-file build context must take less than 3 seconds warm.
+The CI `perf` job runs:
+
+```bash
+CACHEBLAME_PERF=1 go test ./pkg/buildcontext/ ./pkg/fingerprint/ -run '^TestPerf' -count=1 -v
+go test ./pkg/buildcontext/ -run '^$' -bench 'Scan.*50k' -benchtime 3x
+```
+
+The tests skip without `CACHEBLAME_PERF`; the benchmarks are informational.
 
 ## Merging
 

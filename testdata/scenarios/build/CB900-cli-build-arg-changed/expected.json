@@ -1,0 +1,129 @@
+{
+  "kind": "cacheblame.report",
+  "schemaVersion": 1,
+  "tool": {
+    "name": "cacheblame",
+    "version": "v0.0.0-scenario"
+  },
+  "command": "build",
+  "status": "miss",
+  "mode": "simple",
+  "inputs": {
+    "context": ".",
+    "dockerfile": "Dockerfile",
+    "buildArgs": [
+      "CB_SENTINEL",
+      "V"
+    ]
+  },
+  "build": {
+    "ref": "<ref>",
+    "builder": {
+      "name": "<builder>",
+      "node": "<node>",
+      "driver": "<driver>",
+      "buildkitVersion": "<version>"
+    },
+    "startedAt": "<time>",
+    "completedAt": "<time>",
+    "duration": "<duration>",
+    "durationMs": 0,
+    "fingerprint": "<id>"
+  },
+  "baseline": {
+    "kind": "previous-local-build",
+    "id": "<id>",
+    "createdAt": "<time>",
+    "builder": {
+      "name": "<builder>",
+      "node": "<node>",
+      "driver": "<driver>",
+      "buildkitVersion": "<version>"
+    },
+    "buildRef": "<ref>",
+    "cacheSource": {
+      "type": "builder",
+      "name": "<builder>"
+    },
+    "tiedBy": "same-builder",
+    "fingerprintSchemaVersion": 1
+  },
+  "trace": {
+    "source": "rawjson",
+    "steps": 4,
+    "cached": 3,
+    "executed": 1,
+    "failed": 0,
+    "notRun": 0,
+    "duration": "<duration>",
+    "durationMs": 0
+  },
+  "firstMiss": {
+    "step": 6,
+    "of": 6,
+    "stage": "stage-0",
+    "stageStep": 6,
+    "instruction": "RUN test -n \"$V\"",
+    "location": {
+      "file": "Dockerfile",
+      "line": 6,
+      "endLine": 6
+    },
+    "durationMs": 0
+  },
+  "summary": {
+    "findings": 0,
+    "bySeverity": {
+      "error": 0,
+      "warning": 0,
+      "note": 0
+    },
+    "causes": 1,
+    "causesBySeverity": {
+      "error": 0,
+      "warning": 1,
+      "note": 0
+    }
+  },
+  "causes": [
+    {
+      "code": "CB900",
+      "title": "Cause not determined",
+      "severity": "warning",
+      "confidence": "possible",
+      "summary": "RUN on line 6 missed; the inputs that changed since the baseline are not explained yet: build-arg",
+      "location": {
+        "file": "Dockerfile",
+        "line": 6,
+        "endLine": 6
+      },
+      "evidence": {
+        "reason": "unmodelled-input",
+        "inputs": [
+          "build-arg"
+        ]
+      },
+      "docs": "https://github.com/omerozkilic/cacheblame/blob/main/docs/codes/CB900.md",
+      "step": 6
+    }
+  ],
+  "consequences": {
+    "rerunSteps": [],
+    "stages": [
+      "stage-0"
+    ]
+  },
+  "estimatedLoss": {
+    "duration": "<duration>",
+    "durationMs": 0,
+    "wallClock": "<duration>",
+    "wallClockMs": 0,
+    "steps": [
+      6
+    ],
+    "method": "rerun-step-durations",
+    "note": "Time the re-run steps took in this build. Cache hits would have taken close to zero, so this is an upper bound of the time a hit would have saved."
+  },
+  "findings": [],
+  "notices": []
+}

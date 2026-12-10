@@ -1,0 +1,42 @@
+{
+  "Name": "syntax110-docker",
+  "Ref": "zw2qhsqcor13djdl3qx72efvw",
+  "Context": ".",
+  "Dockerfile": "Dockerfile",
+  "StartedAt": "2026-12-08T22:41:25.281452622Z",
+  "CompletedAt": "2026-12-08T22:41:28.805536905Z",
+  "Duration": 3524084283,
+  "Status": "completed",
+  "NumCompletedSteps": 16,
+  "NumTotalSteps": 16,
+  "NumCachedSteps": 2,
+  "BuildArgs": [
+    {
+      "Name": "CB_ARG",
+      "Value": "synthetic-1"
+    }
+  ],
+  "Config": {
+    "ImageResolveMode": "local"
+  },
+  "Materials": [
+    {
+      "URI": "pkg:docker/docker/dockerfile@1.10",
+      "Digests": [
+        "sha256:865e5dd094beca432e8c0a1d5e1c465db5f998dca4e439981029b3b81fb39ed5"
+      ]
+    },
+    {
+      "URI": "pkg:docker/busybox@1.37?platform=linux%2Famd64",
+      "Digests": [
+        "sha256:a7dbc319b1438115a207e11930dc4bb3e643dcb3ec0bdd694bb36cd8fad289ec"
+      ]
+    }
+  ],
+  "Attachments": [
+    {
+      "Digest": "sha256:3b06ab9d3a17a612aa11a17533cfbf5246f6be99644794e7c876b31c82913a60",
+      "Type": "https://slsa.dev/provenance/v1"
+    }
+  ]
+}

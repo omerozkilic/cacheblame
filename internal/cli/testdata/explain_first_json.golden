@@ -1,0 +1,126 @@
+{
+  "kind": "cacheblame.report",
+  "schemaVersion": 1,
+  "tool": {
+    "name": "cacheblame",
+    "version": "v1.2.3"
+  },
+  "command": "explain",
+  "status": "miss",
+  "mode": "simple",
+  "inputs": {
+    "context": ".",
+    "dockerfile": "Dockerfile",
+    "buildArgs": [
+      "CB_ARG"
+    ]
+  },
+  "build": {
+    "ref": "default/default/s9bzj4kiwe6cxd420kr2so5bn",
+    "builder": {
+      "name": "default",
+      "node": "default",
+      "driver": "docker",
+      "buildkitVersion": "v0.34.2"
+    },
+    "startedAt": "2026-12-08T22:41:19Z",
+    "completedAt": "2026-12-08T22:41:19Z",
+    "duration": "PT0S",
+    "durationMs": 419,
+    "fingerprint": "20261208T224119Z-6ae6783f"
+  },
+  "baseline": {
+    "kind": "none",
+    "note": "First build of this target, Dockerfile and platform seen by cacheblame on this machine; the next build will be compared with this one."
+  },
+  "trace": {
+    "source": "history",
+    "steps": 11,
+    "cached": 4,
+    "executed": 7,
+    "failed": 0,
+    "notRun": 0,
+    "duration": "PT0S",
+    "durationMs": 411
+  },
+  "firstMiss": {
+    "step": 3,
+    "of": 13,
+    "stage": "base",
+    "stageStep": 3,
+    "instruction": "COPY a.txt ./",
+    "location": {
+      "file": "Dockerfile",
+      "line": 3,
+      "endLine": 3
+    },
+    "durationMs": 13
+  },
+  "summary": {
+    "findings": 2,
+    "bySeverity": {
+      "error": 0,
+      "warning": 0,
+      "note": 2
+    },
+    "causes": 0,
+    "causesBySeverity": {
+      "error": 0,
+      "warning": 0,
+      "note": 0
+    }
+  },
+  "causes": [],
+  "findings": [
+    {
+      "code": "CB502",
+      "title": "Unpinned base image",
+      "severity": "note",
+      "confidence": "possible",
+      "summary": "FROM busybox:1.37 is not pinned by digest; the tag can move to a new image and invalidate the cache",
+      "location": {
+        "file": "Dockerfile",
+        "line": 1,
+        "endLine": 1
+      },
+      "evidence": {
+        "reference": "busybox:1.37",
+        "tagKind": "other"
+      },
+      "fix": {
+        "kind": "pin-base-image",
+        "safe": false,
+        "description": "Pin the image by digest: run docker buildx imagetools inspect busybox:1.37 --format '{{json .Manifest.Digest}}' and write the reference as image:tag@sha256:<digest>"
+      },
+      "docs": "https://github.com/omerozkilic/cacheblame/blob/main/docs/codes/CB502.md"
+    },
+    {
+      "code": "CB502",
+      "title": "Unpinned base image",
+      "severity": "note",
+      "confidence": "possible",
+      "summary": "FROM busybox:1.37 is not pinned by digest; the tag can move to a new image and invalidate the cache",
+      "location": {
+        "file": "Dockerfile",
+        "line": 6,
+        "endLine": 6
+      },
+      "evidence": {
+        "reference": "busybox:1.37",
+        "tagKind": "other"
+      },
+      "fix": {
+        "kind": "pin-base-image",
+        "safe": false,
+        "description": "Pin the image by digest: run docker buildx imagetools inspect busybox:1.37 --format '{{json .Manifest.Digest}}' and write the reference as image:tag@sha256:<digest>"
+      },
+      "docs": "https://github.com/omerozkilic/cacheblame/blob/main/docs/codes/CB502.md"
+    }
+  ],
+  "notices": [
+    {
+      "kind": "no-baseline",
+      "message": "No earlier build to compare with (baseline: none). This build was recorded; the next build of this target will be explained against it."
+    }
+  ]
+}

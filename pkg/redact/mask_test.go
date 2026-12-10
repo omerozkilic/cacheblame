@@ -90,6 +90,10 @@ func TestCredentialPatterns(t *testing.T) {
 		{"token env", "GITHUB_TOKEN=abc", "GITHUB_TOKEN=***"},
 		{"api key", "X_API-KEY = k", "X_API-KEY = ***"},
 		{"passwd", "passwd:x", "passwd:***"},
+		{"s3 secret key", "secret_access_key=Ab/12+cd", "secret_access_key=***"},
+		{"s3 cache spec", "type=s3,access_key_id=AKIAQSENTINEL0000000,secret_access_key=xyz", "type=s3,access_key_id=***,secret_access_key=***"},
+		{"secret key", "SECRET_KEY: xyz", "SECRET_KEY: ***"},
+		{"azure account key", "account_key=xyz", "account_key=***"},
 		{"assignment negative", "token_count=3", "token_count=3"},
 		{"no credential", "[2/5] RUN go build ./...", "[2/5] RUN go build ./..."},
 	}

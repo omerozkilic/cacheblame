@@ -1,0 +1,9 @@
+{
+  "description": "Editing a copied file is a content change: the COPY misses with CB001 and the RUN after it re-runs.",
+  "steps": [
+    {"cacheblame": ["build", "--format", "json", "--redact", "on", "--", "--build-arg", "CB_SENTINEL=@SENTINEL@", "-o", "type=cacheonly", "."], "exitCode": 0},
+    {"mutate": [{"op": "write", "path": "app/a.txt", "content": "v2\n"}]},
+    {"cacheblame": ["build", "--format", "json", "--redact", "on", "--", "--build-arg", "CB_SENTINEL=@SENTINEL@", "-o", "type=cacheonly", "."], "exitCode": 0, "expect": true}
+  ],
+  "expectCauses": [{"code": "CB001", "step": 5, "confidence": "likely"}]
+}

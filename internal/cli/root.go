@@ -22,6 +22,12 @@ var errUsageShown = &ExitError{Code: 1}
 // version) goes to stdout; usage for invalid invocations and errors go to
 // stderr.
 func NewRootCmd(info buildinfo.Info, stdout, stderr io.Writer) *cobra.Command {
+	return newRootCmd(info, stdout, stderr, nil)
+}
+
+// newRootCmd builds the root command; d replaces the production effects of
+// build when it is not nil (tests).
+func newRootCmd(info buildinfo.Info, stdout, stderr io.Writer, d *deps) *cobra.Command {
 	root := &cobra.Command{
 		Use:           "cacheblame",
 		Short:         "Explain why your Docker build cache missed",
@@ -49,7 +55,8 @@ func NewRootCmd(info buildinfo.Info, stdout, stderr io.Writer) *cobra.Command {
 	// linker's dead-code elimination of methods (about 1.5 MB).
 	root.Flags().BoolP("version", "v", false, "version for cacheblame")
 	root.SetHelpCommand(newHelpCmd(root))
-	root.AddCommand(newLintCmd(info), newVersionCmd(info))
+	root.AddCommand(newLintCmd(info), newVersionCmd(info), newBuildCmd(info, d))
+	root.AddCommand(newExplainCmd(info, d))
 	return root
 }
 
@@ -87,6 +94,11 @@ func (e *helpTopicError) Error() string {
 // all mapping from errors to exit codes.
 func Run(info buildinfo.Info, args []string, stdout, stderr io.Writer) int {
 	return runRoot(NewRootCmd(info, stdout, stderr), args, stderr)
+}
+
+// runWithDeps is Run with injected effects.
+func runWithDeps(info buildinfo.Info, args []string, stdout, stderr io.Writer, d *deps) int {
+	return runRoot(newRootCmd(info, stdout, stderr, d), args, stderr)
 }
 
 // runRoot executes root with args and maps the result to an exit code: an

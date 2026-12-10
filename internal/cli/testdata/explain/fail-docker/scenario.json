@@ -1,0 +1,4 @@
+{
+  "builder": {"name": "default", "node": "default", "driver": "docker", "buildkitVersion": "v0.34.2"},
+  "builds": {"b1": {"exitCode": 1}}
+}

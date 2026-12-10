@@ -175,10 +175,44 @@ jobs:
       - name: Benchmarks (informational)
         run: go test ./pkg/buildcontext/ -run '^$' -bench 'Scan.*50k' -benchtime 3x
 
+  # Builds the scenario catalog (testdata/scenarios/build) against real
+  # BuildKit with pinned buildx and BuildKit versions, and checks the buildx
+  # flag table against the installed buildx. Linux only: macOS and Windows
+  # runners have no Linux Docker daemon.
+  build-scenarios:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: "1.27.x"
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+        with:
+          version: v0.39.0
+          driver: docker-container
+          driver-opts: image=moby/buildkit:v0.35.1@sha256:baf6138eb8c37644800c7c913fba051e840ebb9ba13eaf92d92ef9a1712d0b4c
+          name: cacheblame-scenarios
+          install: false
+      - name: Run the build scenarios
+        shell: bash
+        env:
+          BUILDX_BUILDER: cacheblame-scenarios
+        run: |
+          set -o pipefail
+          CACHEBLAME_BUILD_SCENARIOS=1 CACHEBLAME_BUILDX_HELP=1 \
+            go test ./internal/scenario/ ./internal/buildxexec/ \
+            -run 'TestBuildScenarios|TestFlagTableMatchesInstalledBuildx' -count=1 -v | tee "$RUNNER_TEMP/scen.log"
+          # The tests skip without Docker or the variables; require that they ran.
+          grep -q -- '^--- PASS: TestBuildScenarios' "$RUNNER_TEMP/scen.log"
+          grep -q -- '^--- PASS: TestFlagTableMatchesInstalledBuildx' "$RUNNER_TEMP/scen.log"
+
   # Single stable check for branch protection: matrix job names are generated.
   ci-ok:
     if: always()
-    needs: [test, test-arm64, lint, vulncheck, licenses, goreleaser-check, snapshot, sarif-schema, perf]
+    needs: [test, test-arm64, lint, vulncheck, licenses, goreleaser-check, snapshot, sarif-schema, perf, build-scenarios]
     runs-on: ubuntu-latest
     steps:
       - name: All required jobs succeeded (skipped is allowed)

@@ -1,0 +1,9 @@
+{
+  "description": "Editing a file of a named build context: the COPY --from that reads it misses with CB900 unmodelled-input naming the named context.",
+  "steps": [
+    {"cacheblame": ["build", "--format", "json", "--redact", "on", "--", "--build-arg", "CB_SENTINEL=@SENTINEL@", "--build-context", "extra=./extra", "-o", "type=cacheonly", "."], "exitCode": 0},
+    {"mutate": [{"op": "write", "path": "extra/f.txt", "content": "v2\n"}]},
+    {"cacheblame": ["build", "--format", "json", "--redact", "on", "--", "--build-arg", "CB_SENTINEL=@SENTINEL@", "--build-context", "extra=./extra", "-o", "type=cacheonly", "."], "exitCode": 0, "expect": true}
+  ],
+  "expectCauses": [{"code": "CB900", "step": 5, "confidence": "possible", "reason": "unmodelled-input"}]
+}

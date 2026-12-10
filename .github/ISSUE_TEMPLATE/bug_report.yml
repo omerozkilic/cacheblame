@@ -39,7 +39,7 @@ body:
     id: buildkit
     attributes:
       label: BuildKit version and builder driver
-      description: e.g. "v0.26.1, docker-container" (see `docker buildx inspect`)
+      description: The "Driver" and "BuildKit version" lines of `docker buildx inspect` for the builder you used, e.g. "docker-container, v0.35.1"
     validations:
       required: true
   - type: dropdown

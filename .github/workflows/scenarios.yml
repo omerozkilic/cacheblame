@@ -1,0 +1,60 @@
+name: Build scenarios
+
+# The build scenario catalog against more BuildKit versions than the pinned
+# one of the required build-scenarios job in ci.yml: the BuildKit of the
+# runner's Docker Engine (docker driver) and the newest BuildKit release
+# (docker-container driver, an upstream canary). Runs after every merge to
+# main, nightly, and on demand; not required. A failure here is fixed in a
+# follow-up PR.
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "43 4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  scenarios:
+    name: scenarios (${{ matrix.driver }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - driver: docker
+            driver-opts: ""
+          - driver: docker-container
+            driver-opts: image=moby/buildkit:latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: "1.27.x"
+      - id: buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+        with:
+          version: v0.39.0
+          driver: ${{ matrix.driver }}
+          driver-opts: ${{ matrix.driver-opts }}
+          name: cacheblame-scenarios
+          install: false
+      - name: Run the build scenarios
+        shell: bash
+        env:
+          BUILDX_BUILDER: ${{ steps.buildx.outputs.name }}
+        run: |
+          set -o pipefail
+          docker buildx inspect
+          CACHEBLAME_BUILD_SCENARIOS=1 go test ./internal/scenario/ -run 'TestBuildScenarios' -count=1 -v | tee "$RUNNER_TEMP/scen.log"
+          # The test skips without Docker or the variable; require that it ran.
+          grep -q -- '^--- PASS: TestBuildScenarios' "$RUNNER_TEMP/scen.log"

@@ -129,6 +129,9 @@ func (p *Parser) merge(wv wireVertex) *Vertex {
 
 // Trace returns the trace merged so far. The vertices are shared with the
 // parser; later lines keep updating them.
+//
+// The trace starts with the earliest start of a vertex that is neither
+// cached nor a FROM (see below).
 func (p *Parser) Trace() *BuildTrace {
 	t := &BuildTrace{
 		Source:   p.source,
@@ -136,13 +139,38 @@ func (p *Parser) Trace() *BuildTrace {
 		Order:    append([]string(nil), p.order...),
 		Warnings: append([]string(nil), p.warnings...),
 	}
+	// The docker driver can report a vertex with an earlier build's start:
+	// a cached vertex replayed from that build, or an image source (FROM)
+	// shared with it. A build always loads its definition first, so the
+	// start comes from vertices that are neither cached nor FROM, then from
+	// cached ones, then from FROM vertices.
+	var cachedStart, fromStarted *time.Time
 	for _, d := range p.order {
 		v := p.vertices[d]
 		t.Vertices[d] = v
-		t.Started = earliest(t.Started, v.Started)
+		switch {
+		case isFromVertex(v):
+			fromStarted = earliest(fromStarted, v.Started)
+		case v.Cached:
+			cachedStart = earliest(cachedStart, v.Started)
+		default:
+			t.Started = earliest(t.Started, v.Started)
+		}
 		t.Completed = latest(t.Completed, v.Completed)
 	}
+	if t.Started == nil {
+		t.Started = cachedStart
+	}
+	if t.Started == nil {
+		t.Started = fromStarted
+	}
 	return t
+}
+
+// isFromVertex reports whether v is the vertex of a FROM step.
+func isFromVertex(v *Vertex) bool {
+	text, ok := parseStepVertexName(v.Name())
+	return ok && strings.HasPrefix(text, "FROM ")
 }
 
 // ParseStream reads a whole rawjson stream. Lines longer than 4 MiB are an
