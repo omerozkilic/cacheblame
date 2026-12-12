@@ -1016,7 +1016,7 @@
         "durationMs",
         "method"
       ],
-      "description": "Upper bound of the time the misses cost; not split per cause. cost is reserved.",
+      "description": "Upper bound of the time the misses cost; not split per cause. cost is present only when a runner price was given.",
       "properties": {
         "duration": {
           "$ref": "#/$defs/duration"
@@ -1045,6 +1045,29 @@
         },
         "note": {
           "type": "string"
+        },
+        "cost": {
+          "type": "object",
+          "required": [
+            "amount",
+            "currency",
+            "pricePerMinute"
+          ],
+          "description": "durationMs at pricePerMinute, an upper bound like the duration. The currency is a label; nothing is converted.",
+          "properties": {
+            "amount": {
+              "type": "number",
+              "minimum": 0
+            },
+            "currency": {
+              "type": "string",
+              "minLength": 1
+            },
+            "pricePerMinute": {
+              "type": "number",
+              "minimum": 0
+            }
+          }
         }
       }
     },

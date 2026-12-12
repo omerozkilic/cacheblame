@@ -175,3 +175,16 @@ func TestBuildTextFirstRunNotRecorded(t *testing.T) {
 		t.Errorf("output lacks the no-baseline notice:\n%s", got)
 	}
 }
+
+func TestRerunLineShowsCost(t *testing.T) {
+	r := missReport()
+	r.EstimatedLoss = &report.Loss{Duration: "PT1M30S", DurationMs: 90_000, Method: "rerun-step-durations"}
+	r.EstimatedLoss.Price(0.008, "USD")
+	want := "estimated loss up to 1m30s (up to 0.012 USD at 0.008 USD per minute)"
+	if got := renderText(t, r, render.Options{}); !strings.Contains(got, want) {
+		t.Errorf("text does not contain %q:\n%s", want, got)
+	}
+	if got := renderMarkdown(t, r); !strings.Contains(got, want) {
+		t.Errorf("markdown does not contain %q:\n%s", want, got)
+	}
+}

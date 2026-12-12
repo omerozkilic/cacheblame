@@ -103,6 +103,10 @@ func runExplain(ctx context.Context, info buildinfo.Info, opt explainOptions, st
 	if err != nil {
 		return err
 	}
+	price, err := parsePricer(opt.flags)
+	if err != nil {
+		return err
+	}
 	if err := checkRedact(opt.flags.redact); err != nil {
 		return err
 	}
@@ -141,6 +145,7 @@ func runExplain(ctx context.Context, info buildinfo.Info, opt explainOptions, st
 		return err
 	}
 	redacted := redactMode(opt.flags.redact, d.getenv, d.isTTY)
+	price.apply(r)
 	if err := writeReport(stdout, r, opt.format, d.getenv, x.project, redacted); err != nil {
 		return err
 	}

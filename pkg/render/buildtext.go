@@ -169,6 +169,10 @@ func rerunLine(r *report.Report) string {
 		} else {
 			line += "; estimated loss up to " + d
 		}
+		if c := l.Cost; c != nil {
+			line += fmt.Sprintf(" (up to %s %s at %s %s per minute)",
+				formatMoney(c.Amount), c.Currency, formatMoney(c.PricePerMinute), c.Currency)
+		}
 	}
 	return line
 }
@@ -179,3 +183,6 @@ func textDuration(ms int64) string {
 	s := (max(ms, 0) + 500) / 1000
 	return (time.Duration(s) * time.Second).String()
 }
+
+// formatMoney writes an amount with at most 6 decimals and no trailing zeros.
+func formatMoney(v float64) string { return strconv.FormatFloat(v, 'f', -1, 64) }

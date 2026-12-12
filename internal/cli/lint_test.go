@@ -27,7 +27,7 @@ func lintJSON(t *testing.T, args ...string) *report.Report {
 }
 
 func TestLintGolden(t *testing.T) {
-	for _, format := range []string{"text", "json", "sarif"} {
+	for _, format := range []string{"text", "json", "sarif", "markdown"} {
 		t.Run(format, func(t *testing.T) {
 			code, out, errOut := runExit(t, "lint", "--format", format, "testdata/lintproject")
 			if code != 0 {
@@ -141,14 +141,14 @@ func TestLintFileFlag(t *testing.T) {
 }
 
 func TestLintUnsupportedFormat(t *testing.T) {
-	code, out, errOut := runExit(t, "lint", "--format", "markdown", "testdata/lintproject")
+	code, out, errOut := runExit(t, "lint", "--format", "yaml", "testdata/lintproject")
 	if code != 1 {
 		t.Fatalf("exit = %d, want 1", code)
 	}
 	if out != "" {
 		t.Fatalf("stdout = %q, want empty", out)
 	}
-	if !strings.Contains(errOut, "(want text, json or sarif)") {
+	if !strings.Contains(errOut, "(want text, json, sarif or markdown)") {
 		t.Fatalf("stderr = %q", errOut)
 	}
 }
@@ -161,7 +161,7 @@ func TestLintDockerfileSpecificIgnoreWins(t *testing.T) {
 }
 
 func TestLintNeverPrintsArgDefaults(t *testing.T) {
-	for _, format := range []string{"text", "json", "sarif"} {
+	for _, format := range []string{"text", "json", "sarif", "markdown"} {
 		t.Run(format, func(t *testing.T) {
 			code, out, errOut := runExit(t, "lint", "--format", format, "--fail-on", "any", "testdata/argdefaults")
 			if code != 0 && code != 2 {
@@ -188,7 +188,7 @@ func TestLintNeverEmitsAbsolutePaths(t *testing.T) {
 		}
 	}
 	df := filepath.Join(dir, "Dockerfile")
-	for _, format := range []string{"text", "json", "sarif"} {
+	for _, format := range []string{"text", "json", "sarif", "markdown"} {
 		t.Run(format, func(t *testing.T) {
 			code, out, errOut := runExit(t, "lint", "--format", format, "-f", df, dir)
 			if code != 0 {

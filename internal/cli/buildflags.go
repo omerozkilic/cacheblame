@@ -1,12 +1,16 @@
 package cli
 
 import (
+	"errors"
 	"fmt"
+	"math"
 	"path/filepath"
+	"strconv"
 	"strings"
 
 	"github.com/spf13/cobra"
 
+	"github.com/omerozkilic/cacheblame/pkg/report"
 	"github.com/omerozkilic/cacheblame/pkg/store"
 )
 
@@ -20,13 +24,15 @@ var redactModes = []string{"auto", "on", "off"}
 // ownBuildFlags are cacheblame's own flags of build, with whether they take
 // a value. They are recognised only before the first other argument (D21).
 var ownBuildFlags = map[string]bool{
-	"--format":        true,
-	"--fail-on":       true,
-	"--redact":        true,
-	"--store":         true,
-	"--no-hash-cache": false,
-	"--help":          false,
-	"-h":              false,
+	"--format":           true,
+	"--fail-on":          true,
+	"--price-per-minute": true,
+	"--currency":         true,
+	"--redact":           true,
+	"--store":            true,
+	"--no-hash-cache":    false,
+	"--help":             false,
+	"-h":                 false,
 }
 
 // splitBuildArgs splits the arguments of build into cacheblame's own flags
@@ -70,6 +76,8 @@ type sharedFlags struct {
 	store       string
 	noHashCache bool
 	failOn      []string
+	price       string
+	currency    string
 }
 
 // addStoreFlags registers --redact, --store, --no-hash-cache and --fail-on
@@ -81,8 +89,11 @@ func addStoreFlags(cmd *cobra.Command, o *sharedFlags) {
 	f.StringVar(&o.store, "store", "",
 		"where build records are kept: a directory, file://PATH or none (default the state directory; env "+storeEnv+")")
 	f.BoolVar(&o.noHashCache, "no-hash-cache", false, "hash every file of the build context instead of reusing cached hashes")
+	f.StringVar(&o.price, "price-per-minute", "",
+		"runner price per minute, to show what the re-run steps cost (an upper bound, like the time)")
+	f.StringVar(&o.currency, "currency", "USD", "label for --price-per-minute (nothing is converted)")
 	f.StringArrayVar(&o.failOn, "fail-on", nil,
-		"exit 2 when a finding or cause matches: never, any, unknown, severity:<note|warning|error>, code:CBnnn (repeatable, comma-separated; default never)")
+		"exit 2 when a finding or cause matches: never, any, unknown, severity:<note|warning|error>, code:CBnnn, miss-before-step:N (repeatable, comma-separated; default never)")
 }
 
 // checkRedact validates a --redact value.
@@ -129,4 +140,33 @@ func storeLocation(flag string, getenv func(string) string) (store.Location, err
 		loc.Path = abs
 	}
 	return loc, nil
+}
+
+// pricer prices the estimated loss of a report; the zero pricer does nothing.
+type pricer struct {
+	perMinute float64
+	currency  string
+	set       bool
+}
+
+// parsePricer validates --price-per-minute and --currency.
+func parsePricer(o sharedFlags) (pricer, error) {
+	if o.price == "" {
+		return pricer{}, nil
+	}
+	v, err := strconv.ParseFloat(o.price, 64)
+	if err != nil || math.IsNaN(v) || math.IsInf(v, 0) || v < 0 {
+		return pricer{}, fmt.Errorf("invalid value %q for --price-per-minute (want a number of at least 0, such as 0.008)", o.price)
+	}
+	if strings.TrimSpace(o.currency) == "" {
+		return pricer{}, errors.New("--currency must not be empty")
+	}
+	return pricer{perMinute: v, currency: strings.TrimSpace(o.currency), set: true}, nil
+}
+
+// apply adds the cost to the estimated loss of r, if there is one.
+func (p pricer) apply(r *report.Report) {
+	if p.set && r.EstimatedLoss != nil {
+		r.EstimatedLoss.Price(p.perMinute, p.currency)
+	}
 }

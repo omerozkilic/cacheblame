@@ -1,5 +1,7 @@
 package report
 
+import "math"
+
 // Build describes the build that build or explain explained. Durations are
 // ISO 8601 (see FormatDuration) with an integer millisecond twin;
 // timestamps are RFC 3339 UTC and come from the build trace.
@@ -155,4 +157,21 @@ type Loss struct {
 	Steps       []int  `json:"steps,omitzero"`
 	Method      string `json:"method"`
 	Note        string `json:"note,omitempty"`
+	// Cost is set only when the caller gave a runner price (--price-per-minute).
+	Cost *Cost `json:"cost,omitempty"`
+}
+
+// Cost is the estimated loss in money: DurationMs at PricePerMinute. The
+// currency is a label chosen by the caller; no conversion is done.
+type Cost struct {
+	Amount         float64 `json:"amount"`
+	Currency       string  `json:"currency"`
+	PricePerMinute float64 `json:"pricePerMinute"`
+}
+
+// Price sets l.Cost from the runner price per minute. Like the duration, the
+// amount is an upper bound. It is rounded to 6 decimals.
+func (l *Loss) Price(perMinute float64, currency string) {
+	amount := float64(l.DurationMs) / 60000 * perMinute
+	l.Cost = &Cost{Amount: math.Round(amount*1e6) / 1e6, Currency: currency, PricePerMinute: perMinute}
 }

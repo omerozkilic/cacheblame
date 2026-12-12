@@ -26,5 +26,6 @@ the old one.
 | [0017](0017-cli-conventions-for-build-and-explain.md) | CLI conventions for build and explain | Accepted |
 | [0018](0018-fingerprint-format-and-local-store.md) | Fingerprint format v1 and local store | Accepted |
 | [0019](0019-redaction-and-keyed-digests.md) | Redaction and keyed digests | Accepted |
+| [0020](0020-markdown-output-cost-estimate-and-miss-before-step.md) | Markdown output, cost estimate and `miss-before-step` | Accepted |
 
 Template for new records: [`template.md`](template.md).

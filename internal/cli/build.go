@@ -30,7 +30,7 @@ import (
 )
 
 // buildFormats are the --format values build accepts.
-var buildFormats = []string{"text", "json"}
+var buildFormats = []string{"text", "json", "markdown"}
 
 // Keys of the metadata file buildx writes.
 const (
@@ -106,6 +106,10 @@ func runBuild(ctx context.Context, info buildinfo.Info, opt buildOptions, stdout
 	if err != nil {
 		return err
 	}
+	price, err := parsePricer(opt.flags)
+	if err != nil {
+		return err
+	}
 	if err := checkRedact(opt.flags.redact); err != nil {
 		return err
 	}
@@ -165,6 +169,7 @@ func runBuild(ctx context.Context, info buildinfo.Info, opt buildOptions, stdout
 			}
 		}
 	}
+	price.apply(r)
 	if err := writeReport(out, r, opt.format, d.getenv, b.project, b.masker != nil); err != nil {
 		return err
 	}

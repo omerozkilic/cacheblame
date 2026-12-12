@@ -6,6 +6,7 @@ package policy
 import (
 	"fmt"
 	"regexp"
+	"strconv"
 	"strings"
 
 	"github.com/omerozkilic/cacheblame/pkg/report"
@@ -32,12 +33,14 @@ const (
 	termSeverity
 	termCode
 	termUnknown
+	termMissBefore
 )
 
 type term struct {
 	kind     termKind
 	severity report.Severity // termSeverity only
 	code     string          // termCode only
+	step     int             // termMissBefore only
 }
 
 func (t term) matches(f report.Finding) bool {
@@ -101,9 +104,27 @@ func parseTerm(s string) (term, error) {
 			return term{kind: termCode, code: code}, nil
 		}
 	case strings.HasPrefix(s, "miss-before-step:"):
-		return term{}, fmt.Errorf("--fail-on term %q is not supported yet", s)
+		if n, err := strconv.Atoi(strings.TrimPrefix(s, "miss-before-step:")); err == nil && n >= 1 {
+			return term{kind: termMissBefore, step: n}, nil
+		}
 	}
-	return term{}, fmt.Errorf("unknown --fail-on term %q (want never, any, severity:<note|warning|error>, code:CBnnn or unknown)", s)
+	return term{}, fmt.Errorf("unknown --fail-on term %q (want never, any, severity:<note|warning|error>, code:CBnnn, miss-before-step:N or unknown)", s)
+}
+
+// MissBefore reports whether r has a first cache miss at a step earlier than
+// the limit of a miss-before-step term, and returns the largest such limit.
+// A miss at step 2 of a build is worse than one at step 9: more of the build
+// re-runs. Reports without a first miss (lint, hits) never match.
+func (p Policy) MissBefore(r *report.Report) (limit int, ok bool) {
+	if r.FirstMiss == nil {
+		return 0, false
+	}
+	for _, t := range p.terms {
+		if t.kind == termMissBefore && r.FirstMiss.Step < t.step {
+			limit, ok = max(limit, t.step), true
+		}
+	}
+	return limit, ok
 }
 
 // Violates reports whether any term of the policy matches f.
@@ -138,6 +159,9 @@ func ExitCode(r *report.Report, p Policy) int {
 			code = ExitUnknown
 		}
 		return false
+	}
+	if _, early := p.MissBefore(r); early {
+		return ExitPolicy
 	}
 	for _, f := range r.Findings {
 		if evaluate(f) {
