@@ -1,0 +1,17 @@
+### cacheblame: no baseline yet: this build was recorded and the next build of this target will be compared with it
+
+**note** `CB502` Unpinned base image  
+`Dockerfile:1`  
+FROM busybox:1.37 is not pinned by digest; the tag can move to a new image and invalidate the cache
+
+- fix (pin-base-image, review required): Pin the image by digest: run docker buildx imagetools inspect busybox:1.37 --format '{{json .Manifest.Digest}}' and write the reference as image:tag@​sha256:&lt;digest&gt;
+- docs: <https://github.com/omerozkilic/cacheblame/blob/main/docs/codes/CB502.md>
+
+**note** `CB502` Unpinned base image  
+`Dockerfile:6`  
+FROM busybox:1.37 is not pinned by digest; the tag can move to a new image and invalidate the cache
+
+- fix (pin-base-image, review required): Pin the image by digest: run docker buildx imagetools inspect busybox:1.37 --format '{{json .Manifest.Digest}}' and write the reference as image:tag@​sha256:&lt;digest&gt;
+- docs: <https://github.com/omerozkilic/cacheblame/blob/main/docs/codes/CB502.md>
+
+2 findings (2 notes) in Dockerfile

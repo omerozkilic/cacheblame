@@ -127,7 +127,7 @@ cacheblame build --format json -- -t myapp --target test . > report.json
 ```
 
 **Flag placement.** cacheblame's own flags (`--format`, `--fail-on`, `--redact`,
-`--store`, `--no-hash-cache`) come first; everything from the first other
+`--store`, `--no-hash-cache`, `--price-per-minute`, `--currency`) come first; everything from the first other
 argument, or after `--`, goes to `docker buildx build` unchanged. A cacheblame
 flag written after a buildx argument must use `=`: `cacheblame build -t myapp
 --format=json .` works, while `cacheblame build -t myapp --format json .` exits
@@ -240,7 +240,7 @@ stderr is not a terminal.
 ### `cacheblame lint`
 
 ```
-cacheblame lint [CONTEXT] [-f Dockerfile] [--format text|json|sarif] [--fail-on TERM[,TERM...]]
+cacheblame lint [CONTEXT] [-f Dockerfile] [--format text|json|sarif|markdown] [--fail-on TERM[,TERM...]]
 ```
 
 `lint` reads a Dockerfile and its build context and reports patterns that make
@@ -295,6 +295,8 @@ Dockerfile defaults: references are shown as written (`golang:${GO_VERSION}`).
   contract: changes within a `schemaVersion` are additive only.
 - `sarif`: SARIF 2.1.0 for GitHub code scanning and other SARIF viewers
   (`lint` only).
+- `markdown`: GitHub-flavoured Markdown for job summaries and pull request
+  comments. Text that comes from a repository is escaped or put in code spans.
 
 `build` and `explain` reports add `mode`, `build`, `baseline`, `trace`,
 `firstMiss`, `failedStep`, `causes`, `consequences` and `estimatedLoss`; the
@@ -382,6 +384,19 @@ An excerpt of `cacheblame lint --format json` for the example above:
 Every code (CB010, CB500–CB503) has a page in [docs/codes/](docs/codes/README.md)
 explaining the cause, its `evidence` fields, the fix and known false positives.
 
+### What a miss costs: `--price-per-minute`
+
+`build` and `explain` show how long the re-run steps took. With a runner price
+they show the money too, as an upper bound like the time:
+
+```bash
+cacheblame explain --price-per-minute 0.008 --currency USD
+# re-ran 3 steps in 2 stages (5, 6, 8); estimated loss up to 1m30s (up to 0.012 USD at 0.008 USD per minute)
+```
+
+The JSON report gets `estimatedLoss.cost` (`amount`, `currency`,
+`pricePerMinute`). The currency is only a label; nothing is converted.
+
 ### Failing a pipeline: `--fail-on` and exit codes
 
 By default findings and causes are reported and the run exits 0. `--fail-on`
@@ -395,6 +410,7 @@ makes them fail the run; it takes comma-separated terms and can be repeated. In
 | `severity:<note\|warning\|error>` | a finding or cause has this severity or a higher one |
 | `code:CBnnn` | a finding or cause has this code |
 | `unknown` | a CB900 cause (cache miss whose cause was not determined) is reported (`build`, `explain`) |
+| `miss-before-step:N` | the first cache miss is at a step earlier than N (`build`, `explain`) |
 
 ```bash
 cacheblame lint --fail-on severity:warning

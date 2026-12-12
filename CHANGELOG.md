@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `--format markdown` for `lint`, `build` and `explain`: the report as
+  GitHub-flavoured Markdown, safe to post in a pull request comment.
+- `--price-per-minute` and `--currency` for `build` and `explain`: the report
+  and the text output show what the re-run steps cost (an upper bound).
+  Adds the optional `estimatedLoss.cost` field to the JSON report.
+- `--fail-on miss-before-step:N` exits 2 when the first cache miss is at a step
+  earlier than N ([ADR-0020](docs/adr/0020-markdown-output-cost-estimate-and-miss-before-step.md)).
+
 ## [0.2.0] - 2026-12-10
 
 `cacheblame build` and `cacheblame explain`: simple mode, locally.

@@ -47,7 +47,7 @@ func newRootCmd(info buildinfo.Info, stdout, stderr io.Writer, d *deps) *cobra.C
 			return errUsageShown
 		},
 	}
-	root.PersistentFlags().String("format", "text", "output format: text, json or sarif (depends on the command)")
+	root.PersistentFlags().String("format", "text", "output format: text, json, sarif or markdown (depends on the command)")
 	root.SetOut(stdout)
 	root.SetErr(stderr)
 	// --version is a plain flag rather than cobra's Version field: a custom

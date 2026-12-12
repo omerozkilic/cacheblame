@@ -96,7 +96,7 @@ func (e *buildEnv) historyCalls() [][]string {
 }
 
 func TestExplainGolden(t *testing.T) {
-	for _, format := range []string{"text", "json"} {
+	for _, format := range []string{"text", "json", "markdown"} {
 		t.Run(format, func(t *testing.T) {
 			e := newExplainEnv(t, "mstage-docker")
 			code, out, errOut := e.explain("--format", format, "--ref", refB1)
@@ -339,5 +339,51 @@ func TestExplainHelp(t *testing.T) {
 	code, out, errOut := e.explain("--help")
 	if code != 0 || !strings.Contains(out, "--ref") || !strings.Contains(out, "--no-hash-cache") || errOut != "" {
 		t.Fatalf("exit = %d, stdout %q, stderr %q", code, out, errOut)
+	}
+}
+
+func TestExplainPrice(t *testing.T) {
+	e := newExplainEnv(t, "mstage-docker")
+	e.explain("--format", "json", "--ref", refB1)
+	e.edit("b.txt", "bb\n", b2Started.Add(-100*time.Millisecond))
+
+	code, out, errOut := e.explain("--format", "json", "--price-per-minute", "0.008", "--currency", "EUR", "--ref", refB2)
+	if code != 0 {
+		t.Fatalf("exit = %d (stderr %q)", code, errOut)
+	}
+	reportschema.Validate(t, []byte(out))
+	r := reportschema.DecodeStrict(t, []byte(out))
+	if r.EstimatedLoss == nil || r.EstimatedLoss.Cost == nil {
+		t.Fatalf("estimatedLoss = %+v, want a cost", r.EstimatedLoss)
+	}
+	if c := r.EstimatedLoss.Cost; c.Currency != "EUR" || c.PricePerMinute != 0.008 {
+		t.Errorf("cost = %+v", c)
+	}
+
+	_, out, _ = e.explain("--format", "json", "--ref", refB2)
+	if r := reportschema.DecodeStrict(t, []byte(out)); r.EstimatedLoss == nil || r.EstimatedLoss.Cost != nil {
+		t.Errorf("without a price the report has a cost: %+v", r.EstimatedLoss)
+	}
+
+	for _, bad := range []string{"-1", "abc", "NaN", "Inf"} {
+		code, _, errOut := e.explain("--price-per-minute", bad, "--ref", refB2)
+		if code != 1 || !strings.Contains(errOut, "--price-per-minute") {
+			t.Errorf("price %q: exit = %d, stderr %q; want exit 1 naming the flag", bad, code, errOut)
+		}
+	}
+}
+
+func TestExplainFailOnMissBeforeStep(t *testing.T) {
+	e := newExplainEnv(t, "mstage-docker")
+	e.explain("--ref", refB1)
+	e.edit("b.txt", "bb\n", b2Started.Add(-100*time.Millisecond))
+
+	// The first miss is at step 7 of 13.
+	code, _, errOut := e.explain("--fail-on", "miss-before-step:8", "--ref", refB2)
+	if code != 2 || !strings.Contains(errOut, "first cache miss at step 7 is before step 8 (--fail-on miss-before-step:8)") {
+		t.Errorf("limit 8: exit = %d, stderr %q; want exit 2 naming the step and the limit", code, errOut)
+	}
+	if code, _, errOut := e.explain("--fail-on", "miss-before-step:7", "--ref", refB2); code != 0 {
+		t.Errorf("limit 7: exit = %d (stderr %q); a miss at step 7 is not before step 7", code, errOut)
 	}
 }
