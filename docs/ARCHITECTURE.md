@@ -285,7 +285,7 @@ is defined in [ADR-0013](adr/0013-report-schema-v1.md) and the
 }
 ```
 
-Later releases add `introducedBy` (blame, v0.3) and `estimatedLoss.cost` (v0.3).
+Later releases add `introducedBy` (blame, v0.3) and `estimatedLoss.cost` (v0.3, ADR-0020).
 
 Contract rules:
 

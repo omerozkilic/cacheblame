@@ -84,7 +84,7 @@ func TestParseValid(t *testing.T) {
 }
 
 func TestParseErrors(t *testing.T) {
-	const want = " (want never, any, severity:<note|warning|error>, code:CBnnn or unknown)"
+	const want = " (want never, any, severity:<note|warning|error>, code:CBnnn, miss-before-step:N or unknown)"
 	tests := []struct {
 		values []string
 		msg    string
@@ -96,7 +96,10 @@ func TestParseErrors(t *testing.T) {
 		{[]string{"severity:critical"}, `unknown --fail-on term "severity:critical"` + want},
 		{[]string{"code:CB5"}, `unknown --fail-on term "code:CB5"` + want},
 		{[]string{"cause:CB010"}, `unknown --fail-on term "cause:CB010"` + want},
-		{[]string{"miss-before-step:3"}, `--fail-on term "miss-before-step:3" is not supported yet`},
+		{[]string{"miss-before-step:0"}, `unknown --fail-on term "miss-before-step:0"` + want},
+		{[]string{"miss-before-step:-2"}, `unknown --fail-on term "miss-before-step:-2"` + want},
+		{[]string{"miss-before-step:x"}, `unknown --fail-on term "miss-before-step:x"` + want},
+		{[]string{"miss-before-step:"}, `unknown --fail-on term "miss-before-step:"` + want},
 		{[]string{"never,any"}, `--fail-on term "never" cannot be combined with other terms`},
 		{[]string{"code:CB500", "never"}, `--fail-on term "never" cannot be combined with other terms`},
 	}
@@ -261,5 +264,46 @@ func TestLintExitCodesUnchanged(t *testing.T) {
 		if got := policy.ExitCode(r, mustParse(t, tt.policy...)); got != tt.want {
 			t.Errorf("lint %q: ExitCode = %d, want %d", tt.policy, got, tt.want)
 		}
+	}
+}
+
+func TestMissBeforeStep(t *testing.T) {
+	missAt := func(step int) *report.Report {
+		r := buildReport(report.StatusMiss)
+		r.FirstMiss = &report.StepRef{Step: step, Of: 9}
+		return r
+	}
+	pol := mustParse(t, "miss-before-step:3")
+	for _, tc := range []struct {
+		name string
+		r    *report.Report
+		want int
+	}{
+		{"step 1 is before 3", missAt(1), policy.ExitPolicy},
+		{"step 2 is before 3", missAt(2), policy.ExitPolicy},
+		{"step 3 is not before 3", missAt(3), policy.ExitOK},
+		{"step 7", missAt(7), policy.ExitOK},
+		{"no miss", buildReport(report.StatusHit), policy.ExitOK},
+		{"build failed wins", func() *report.Report { r := missAt(1); r.Status = report.StatusBuildFailed; return r }(), policy.ExitBuildFailed},
+		{"lint report has no first miss", report.New("lint", report.Tool{Name: "cacheblame", Version: "test"}), policy.ExitOK},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := policy.ExitCode(tc.r, pol); got != tc.want {
+				t.Errorf("ExitCode = %d, want %d", got, tc.want)
+			}
+		})
+	}
+	if step, ok := pol.MissBefore(missAt(2)); !ok || step != 3 {
+		t.Errorf("MissBefore = %d, %v, want 3, true", step, ok)
+	}
+	if _, ok := pol.MissBefore(missAt(5)); ok {
+		t.Error("MissBefore reports a miss at step 5")
+	}
+	if _, ok := mustParse(t, "any").MissBefore(missAt(1)); ok {
+		t.Error("MissBefore reports without the term")
+	}
+	// The smaller limit does not hide the larger one.
+	if step, _ := mustParse(t, "miss-before-step:2,miss-before-step:6").MissBefore(missAt(4)); step != 6 {
+		t.Errorf("MissBefore limit = %d, want 6", step)
 	}
 }

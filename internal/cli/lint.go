@@ -23,7 +23,7 @@ import (
 )
 
 // lintFormats are the --format values lint accepts.
-var lintFormats = []string{"text", "json", "sarif"}
+var lintFormats = []string{"text", "json", "sarif", "markdown"}
 
 type lintOptions struct {
 	contextArg string   // CONTEXT as given, default "."
@@ -125,6 +125,8 @@ func runLint(ctx context.Context, info buildinfo.Info, opt lintOptions, stdout i
 		err = render.JSON(&buf, r, ropt)
 	case "sarif":
 		err = render.SARIF(&buf, r, ropt)
+	case "markdown":
+		err = render.Markdown(&buf, r, ropt)
 	default:
 		err = render.Text(&buf, r, ropt)
 	}

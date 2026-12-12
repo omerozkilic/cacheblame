@@ -729,9 +729,12 @@ func writeReport(w io.Writer, r *report.Report, format string, getenv func(strin
 	var buf bytes.Buffer
 	ropt := render.Options{Color: useColor(isCharDevice(w), getenv("NO_COLOR"))}
 	var err error
-	if format == "json" {
+	switch format {
+	case "json":
 		err = render.JSON(&buf, r, ropt)
-	} else {
+	case "markdown":
+		err = render.Markdown(&buf, r, ropt)
+	default:
 		err = render.Text(&buf, r, ropt)
 	}
 	if err != nil {
@@ -820,6 +823,10 @@ func causeViolationError(r *report.Report, pol policy.Policy) error {
 		}
 	}
 	var parts []string
+	if limit, early := pol.MissBefore(r); early {
+		parts = append(parts, fmt.Sprintf("the first cache miss at step %d is before step %d (--fail-on miss-before-step:%d)",
+			r.FirstMiss.Step, limit, limit))
+	}
 	if findings > 0 {
 		parts = append(parts, plural(findings, "finding"))
 	}
@@ -829,6 +836,9 @@ func causeViolationError(r *report.Report, pol policy.Policy) error {
 	verb := "violate"
 	if findings+causes == 1 {
 		verb = "violates"
+	}
+	if findings+causes == 0 {
+		return errors.New(parts[0])
 	}
 	return fmt.Errorf("%s %s --fail-on", strings.Join(parts, " and "), verb)
 }
